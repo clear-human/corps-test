@@ -54,6 +54,12 @@ pre{font-size:10.5px;max-height:170px;overflow:auto;margin:6px 0 0}
 <div class='sep'>腕のポーズ（骨格との位置合わせ）</div>
 <div class='r'><span>開き角</span><input type='range' id='c_arm' min='-15' max='15' step='.5' aria-label='腕の開き角の微調整'><span id='v_arm'></span></div>
 <div class='cn2'>既定 −17.0°（骨格の手に一致）。左右にずらして微調整できます。</div>
+<div class='sep'>骨格・内臓の合わせ</div>
+<div class='r'><span>倍率</span><input type='range' id='c_as' min='.96' max='1.04' step='.002' aria-label='骨格の倍率'><span id='v_as'></span></div>
+<div class='r'><span>左右 X</span><input type='range' id='c_ax' min='-4' max='4' step='.5' aria-label='骨格の左右位置'><span id='v_ax'></span></div>
+<div class='r'><span>上下 Y</span><input type='range' id='c_ay' min='-4' max='4' step='.5' aria-label='骨格の上下位置'><span id='v_ay'></span></div>
+<div class='r'><span>前後 Z</span><input type='range' id='c_az' min='-4' max='4' step='.5' aria-label='骨格の前後位置'><span id='v_az'></span></div>
+<div class='cn2'>Female Atlas の骨格・臓器を外皮に合わせて微調整します（単位 cm）。</div>
 <div class='sep'>胴体の形</div>
 <div class='r'><span>厚み Z</span><input type='range' id='c_tz' min='.7' max='1.3' step='.01' aria-label='胴体の厚み'><span id='v_tz'></span></div>
 <div class='r'><span>幅 X</span><input type='range' id='c_tx' min='.7' max='1.3' step='.01' aria-label='胴体の幅'><span id='v_tx'></span></div>
@@ -726,6 +732,12 @@ const CAL_DEF={s:1,x:0,y:0,z:0,tx:1,tz:1,arm:0};
 let CAL=Object.assign({},CAL_DEF);
 try{const q=JSON.parse(localStorage.getItem('corps.skin.cal.v1')||'null');if(q)for(const k in CAL_DEF)if(typeof q[k]==='number'&&isFinite(q[k]))CAL[k]=q[k]}catch(e){}
 let skinHold=null,skinZc=0;
+const ATL_DEF={s:1,x:0,y:0,z:0};
+let ATL=Object.assign({},ATL_DEF);
+try{const q=JSON.parse(localStorage.getItem('corps.atlas.cal.v1')||'null');if(q)for(const k in ATL_DEF)if(typeof q[k]==='number'&&isFinite(q[k]))ATL[k]=q[k]}catch(e){}
+function atlSave(){try{localStorage.setItem('corps.atlas.cal.v1',JSON.stringify(ATL))}catch(e){}}
+function atlPaint(){const ID={s:'v_as',x:'v_ax',y:'v_ay',z:'v_az'};for(const k in ID){const r=document.getElementById('c_a'+k),v=document.getElementById(ID[k]);if(r&&document.activeElement!==r)r.value=ATL[k];if(v)v.textContent=k==='s'?ATL[k].toFixed(3):((ATL[k]>0?'+':'')+ATL[k].toFixed(1))}}
+(function(){for(const k of ['s','x','y','z']){const r=document.getElementById('c_a'+k);if(!r)continue;r.oninput=()=>{ATL[k]=parseFloat(r.value);atlSave();atlPaint()}}atlPaint()})();
 function calSave(){try{localStorage.setItem('corps.skin.cal.v1',JSON.stringify(CAL))}catch(e){}}
 function calPaint(){const ID={s:'v_s',x:'v_x',y:'v_y',z:'v_z',tx:'v_tx',tz:'v_tz',arm:'v_arm'};
  for(const k in ID){const r=document.getElementById('c_'+k),v=document.getElementById(ID[k]);if(r&&document.activeElement!==r)r.value=CAL[k];if(v)v.textContent=k==='arm'?((ARM_BASE+CAL.arm).toFixed(1)+'°'):((k==='x'||k==='y'||k==='z')?((CAL[k]>0?'+':'')+CAL[k].toFixed(1)):CAL[k].toFixed(2))}}
@@ -1142,7 +1154,7 @@ function applyV8(f,cn,fl){
 function applyHeight(){
  const sy=clamp(V8.height/158,0.85,1.25), sxz=1+0.28*(sy-1);
  if(skinHold)skinHold.scale.set(MSCALE*CAL.s*sxz,MSCALE*CAL.s*sy,MSCALE*CAL.s*sxz);
- if(typeof atlG!=='undefined'&&atlG)atlG.scale.set(MSCALE*sxz,MSCALE*sy,MSCALE*sxz);
+ if(typeof atlG!=='undefined'&&atlG){atlG.scale.set(MSCALE*sxz*ATL.s,MSCALE*sy*ATL.s,MSCALE*sxz*ATL.s);atlG.position.set(ATL.x,ATL.y,ATL.z)}
  if(typeof procG!=='undefined'&&procG)procG.scale.set(sxz,sy,sxz);
 }
 // ---- 外傷・出血イベント
@@ -1152,11 +1164,11 @@ function v8stop(){V8.bleedUntil=-1;L('止血処置：出血が止まり、造血
 // ---- UI
 (function(){
  const $=id=>document.getElementById(id);
- const bind=(id,key)=>{const e=$(id);if(!e)return;e.oninput=()=>{V8.hair[key]=parseFloat(e.value);v8save();
-  const v=$('v_'+key);if(v)v.textContent=(+e.value).toFixed(2)}};
+ const bind=(id,key,sid)=>{const e=$(id);if(!e)return;e.oninput=()=>{V8.hair[key]=parseFloat(e.value);v8save();
+  const v=$(sid||('v_'+key));if(v)v.textContent=(+e.value).toFixed(2)}};
  const e1=$('h_ht');if(e1){e1.value=V8.height;e1.oninput=()=>{V8.height=+e1.value;const v=$('v_ht');if(v)v.textContent=V8.height+' cm';v8save()};const v=$('v_ht');if(v)v.textContent=V8.height+' cm'}
- bind('h_pub','pub');bind('h_ax','ax');bind('h_brow','brow');bind('h_lash','lash');bind('h_vel','vellus');
- ['pub','ax','brow','lash','vellus'].forEach(k=>{const e=$('h_'+k),v=$('v_'+k);if(e){e.value=V8.hair[k];if(v)v.textContent=(+V8.hair[k]).toFixed(2)}});
+ bind('h_pub','pub');bind('h_ax','ax');bind('h_brow','brow');bind('h_lash','lash');bind('h_vel','vellus','v_vel');
+ [['pub','pub'],['ax','ax'],['brow','brow'],['lash','lash'],['vel','vellus']].forEach(([sid,k])=>{const e=$('h_'+sid),v=$('v_'+sid);if(e){e.value=V8.hair[k];if(v)v.textContent=(+V8.hair[k]).toFixed(2)}});
  const eh=$('h_head');if(eh){eh.checked=!!V8.hair.head;eh.onchange=()=>{V8.hair.head=eh.checked?1:0;v8save()}}
  const er=$('h_rash');if(er){er.value=V8.rash;const v=$('v_rash');if(v)v.textContent=(+V8.rash).toFixed(2);
   er.oninput=()=>{V8.rash=+er.value;if(v)v.textContent=(+er.value).toFixed(2);if(M.derm)M.derm.v=Math.max(20,M.derm.b-V8.rash*18);v8save()}}

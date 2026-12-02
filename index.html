@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>corps v0.5 — Female Atlas 3,004部位統合版</title>
+<title>corps v0.6 — Female Atlas 3,004部位統合版</title>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -33,7 +33,8 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 #det{display:none}#det h3{margin:0}#det p{margin:4px 0 8px;color:var(--mu)}
 pre{font-size:10.5px;max-height:170px;overflow:auto;margin:6px 0 0}
 .ft{text-align:center;color:var(--mu);font-size:11px;padding:6px 12px 14px}
-.pbr{display:none;height:4px;background:var(--ln);border-radius:2px;overflow:hidden;margin-top:4px}.pbr i{display:block;height:100%;width:0;background:var(--pos);transition:width .25s}.syl{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:6px;font-size:11.5px}.sy{display:flex;align-items:center;gap:5px;color:var(--tx);min-height:22px;cursor:pointer}.sy i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}.sy b{margin-left:auto;color:var(--mu);font-weight:500;font-variant-numeric:tabular-nums}.sy input{accent-color:var(--ac)}.pin{font-size:11.5px;color:var(--mu);margin-top:8px;min-height:16px}#vw.fs{position:fixed;inset:0;z-index:40;background:var(--bg);padding:10px;overflow:auto;border-radius:0}#vw.fs #cw{height:calc(100vh - 210px)}#vw.fs #cv{height:100%;max-height:none}</style></head><body>
+.pbr{display:none;height:4px;background:var(--ln);border-radius:2px;overflow:hidden;margin-top:4px}.pbr i{display:block;height:100%;width:0;background:var(--pos);transition:width .25s}.syl{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:6px;font-size:11.5px}.sy{display:flex;align-items:center;gap:5px;color:var(--tx);min-height:22px;cursor:pointer}.sy i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}.sy b{margin-left:auto;color:var(--mu);font-weight:500;font-variant-numeric:tabular-nums}.sy input{accent-color:var(--ac)}.pin{font-size:11.5px;color:var(--mu);margin-top:8px;min-height:16px}#vw.fs{position:fixed;inset:0;z-index:40;background:var(--bg);padding:10px;overflow:auto;border-radius:0}#vw.fs #cw{height:calc(100vh - 210px)}#vw.fs #cv{height:100%;max-height:none}#cal{display:none;position:fixed;right:12px;top:76px;z-index:60;width:min(322px,92vw);background:var(--cd);border:1px solid var(--ln);border-radius:12px;padding:10px;box-shadow:0 12px 34px rgba(0,0,0,.28)}#cal.on{display:block}#cal .chd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;font-weight:700;color:var(--mu)}#cal .chd button{min-height:32px;padding:0 9px}#cal .r{grid-template-columns:5.2em 1fr 3.1em}#cal .cn{font-size:11px;color:var(--mu);margin-top:8px;line-height:1.45}#cal .sep{font-size:11px;color:var(--mu);margin:8px 0 4px;border-top:1px solid var(--ln);padding-top:6px}
+</style></head><body>
 <div class="top">
 <div class="k"><svg viewBox="0 0 44 44" width="50" height="50"><circle cx="22" cy="22" r="18" class="rb"/><circle id="sr" cx="22" cy="22" r="18" class="rf" transform="rotate(-90 22 22)"/></svg><div><small>健康スコア</small><b id="sc">100</b></div></div>
 <div class="k"><div><small>生物学的年齢ペース</small><b id="pc">×1.00</b></div></div>
@@ -42,7 +43,21 @@ pre{font-size:10.5px;max-height:170px;overflow:auto;margin:6px 0 0}
 </div>
 <div id='crit' role='alert' style='display:none'></div>
 <main>
-<section class='c' id='vw'><div class='g' style='margin-bottom:6px'><button id='xr' style='flex:1'>透視モード：オフ（臓器を見る）</button><button id='rv'>向きを戻す</button><button id='fold'>3D開閉</button><button id='fs'>拡大</button></div><div class='g' id='ly' style='margin-bottom:6px'><label class='ch'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 1.8a2 2 0 100 4 2 2 0 000-4zM3 12.5c0-3 2-4.5 4-4.5s4 1.500 4 4.500' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>外皮<select id='skm' aria-label='外皮の表示' style='font:inherit;font-size:12px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:6px'><option value='auto'>自動</option><option value='opaque'>不透明</option><option value='semi'>半透明</option><option value='off'>非表示</option></select></label><label class='ch'><input type='checkbox' data-l='bone'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M3 11l8-8M2.200 9.200a1.500 1.500 0 102 2M9.800 2.800a1.500 1.500 0 102 2' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>骨格</label><label class='ch'><input type='checkbox' data-l='musc'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M2 7c2-4 8-4 10 0-2 4-8 4-10 0zM5 7h4' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>筋肉</label><label class='ch'><input type='checkbox' data-l='organ'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 12C2 8 2 4 5 4c1 0 2 1 2 2 0-1 1-2 2-2 3 0 3 4-2 8z' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>内臓</label><label class='ch'><input type='checkbox' data-l='repro'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 1.2c2.2 0 3.6 1.8 3.6 3.9 0 2.6-2.2 4.9-3.6 6.7-1.4-1.8-3.6-4.1-3.6-6.7 0-2.1 1.4-3.9 3.6-3.9zM7 6.2v2.6M5.9 7.5h2.2' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>生殖器・乳腺</label><label class='ch'><input type='checkbox' data-l='vessel'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M2 3c4 0 2 4 5 4s1 4 5 4M7 7l3-3' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>血管・神経</label><label class='ch'><input type='checkbox' data-l='sense'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M1.5 7s2.2-3.4 5.5-3.4S12.5 7 12.5 7 10.3 10.4 7 10.4 1.5 7 1.5 7zM7 8.6A1.6 1.6 0 107 5.4a1.6 1.6 0 000 3.2z' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>感覚器</label></div><div class='g' id='cm' style='margin-bottom:6px'><button data-c='0'>全身</button><button data-c='1'>顔</button><button data-c='2'>胸部</button><button data-c='3'>腹部</button><button data-c='4'>手元</button></div><div id='cw'><canvas id='cv' aria-label='3D人体モデル：ドラッグで回転、ホイールかピンチで拡大縮小'></canvas></div><div class='r' style='margin-top:6px'>体脂肪<input type='range' id='qf' min='4' max='50' step='.1' aria-label='体脂肪量'><span id='qfv'></span></div><div class='r'>筋肉量<input type='range' id='qm' min='12' max='30' step='.1' aria-label='骨格筋量'><span id='qmv'></span></div><div id='mst' style='font-size:11px;color:var(--mu);margin-top:6px'>Female Atlas 読込中…</div><div id='pbr' class='pbr'><i></i></div><div id='hud'></div><details id='syp' style='margin-top:8px'><summary style='cursor:pointer;font-size:12px;color:var(--mu)'>16システム・3,004部位の内訳（タップで表示切替）</summary><div id='sylist' class='syl'></div><div id='pinfo' class='pin'>部位をタップすると名前・分類・FMA IDを表示します</div></details></section>
+<section class='c' id='vw'><div class='g' style='margin-bottom:6px'><button id='xr' style='flex:1'>透視モード：オフ（臓器を見る）</button><button id='rv'>向きを戻す</button><button id='fold'>3D開閉</button><button id='fs'>拡大</button></div><div class='g' id='ly' style='margin-bottom:6px'><label class='ch'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 1.8a2 2 0 100 4 2 2 0 000-4zM3 12.5c0-3 2-4.5 4-4.5s4 1.500 4 4.500' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>外皮<select id='skm' aria-label='外皮の表示' style='font:inherit;font-size:12px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:6px'><option value='auto'>自動</option><option value='opaque'>不透明</option><option value='semi'>半透明</option><option value='off'>非表示</option></select></label><label class='ch'><input type='checkbox' data-l='bone'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M3 11l8-8M2.200 9.200a1.500 1.500 0 102 2M9.800 2.800a1.500 1.500 0 102 2' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>骨格</label><label class='ch'><input type='checkbox' data-l='musc'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M2 7c2-4 8-4 10 0-2 4-8 4-10 0zM5 7h4' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>筋肉</label><label class='ch'><input type='checkbox' data-l='organ'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 12C2 8 2 4 5 4c1 0 2 1 2 2 0-1 1-2 2-2 3 0 3 4-2 8z' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>内臓</label><label class='ch'><input type='checkbox' data-l='repro'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M7 1.2c2.2 0 3.6 1.8 3.6 3.9 0 2.6-2.2 4.9-3.6 6.7-1.4-1.8-3.6-4.1-3.6-6.7 0-2.1 1.4-3.9 3.6-3.9zM7 6.2v2.6M5.9 7.5h2.2' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>生殖器・乳腺</label><label class='ch'><input type='checkbox' data-l='vessel'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M2 3c4 0 2 4 5 4s1 4 5 4M7 7l3-3' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>血管・神経</label><label class='ch'><input type='checkbox' data-l='sense'><svg width='14' height='14' viewBox='0 0 14 14' aria-hidden='true'><path d='M1.5 7s2.2-3.4 5.5-3.4S12.5 7 12.5 7 10.3 10.4 7 10.4 1.5 7 1.5 7zM7 8.6A1.6 1.6 0 107 5.4a1.6 1.6 0 000 3.2z' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>感覚器</label></div><div class='g' id='cm' style='margin-bottom:6px'><button data-c='0'>全身</button><button data-c='1'>顔</button><button data-c='2'>胸部</button><button data-c='3'>腹部</button><button data-c='4'>手元</button></div><div class='g' style='margin-bottom:6px'><button id='calb' style='flex:1'>📐 骨格・外皮調整</button></div>
+<div id='cal' role='dialog' aria-label='外皮キャリブレーション'>
+<div class='chd'><span>外皮キャリブレーション</span><button id='calx' aria-label='閉じる'>✕</button></div>
+<div class='r'><span>全体</span><input type='range' id='c_s' min='.8' max='1.2' step='.005' aria-label='外皮の全体スケール'><span id='v_s'></span></div>
+<div class='sep'>位置（cm）</div>
+<div class='r'><span>左右 X</span><input type='range' id='c_x' min='-15' max='15' step='.5' aria-label='左右位置'><span id='v_x'></span></div>
+<div class='r'><span>上下 Y</span><input type='range' id='c_y' min='-15' max='15' step='.5' aria-label='上下位置'><span id='v_y'></span></div>
+<div class='r'><span>前後 Z</span><input type='range' id='c_z' min='-15' max='15' step='.5' aria-label='前後位置'><span id='v_z'></span></div>
+<div class='sep'>胴体の形</div>
+<div class='r'><span>厚み Z</span><input type='range' id='c_tz' min='.7' max='1.3' step='.01' aria-label='胴体の厚み'><span id='v_tz'></span></div>
+<div class='r'><span>幅 X</span><input type='range' id='c_tx' min='.7' max='1.3' step='.01' aria-label='胴体の幅'><span id='v_tx'></span></div>
+<div class='g' style='margin-top:8px'><button id='c_rst' style='flex:1'>リセット</button><button id='c_cls' style='flex:1'>閉じる</button></div>
+<div class='cn'>骨格ONの透視モードで外皮を重ねて合わせられます。値は自動保存され、次回も維持されます。</div>
+</div>
+<div id='cw'><canvas id='cv' aria-label='3D人体モデル：ドラッグで回転、ホイールかピンチで拡大縮小'></canvas></div><div class='r' style='margin-top:6px'>体脂肪<input type='range' id='qf' min='4' max='50' step='.1' aria-label='体脂肪量'><span id='qfv'></span></div><div class='r'>筋肉量<input type='range' id='qm' min='12' max='30' step='.1' aria-label='骨格筋量'><span id='qmv'></span></div><div id='mst' style='font-size:11px;color:var(--mu);margin-top:6px'>Female Atlas 読込中…</div><div id='pbr' class='pbr'><i></i></div><div id='hud'></div><details id='syp' style='margin-top:8px'><summary style='cursor:pointer;font-size:12px;color:var(--mu)'>16システム・3,004部位の内訳（タップで表示切替）</summary><div id='sylist' class='syl'></div><div id='pinfo' class='pin'>部位をタップすると名前・分類・FMA IDを表示します</div></details></section>
 <div>
 <section class="c"><h2>因果ネットワーク（ノードをタップで詳細・直接操作）</h2><svg id="net" viewBox="0 0 400 740"></svg>
 <div class="g" style="font-size:11px;color:var(--mu);margin-top:4px"><span style="color:var(--pos)">&#9632; 押し上げる影響</span><span style="color:var(--neg)">&#9632; 押し下げる影響</span><span>リング色：正常 / 注意 / 逸脱</span></div></section>
@@ -442,10 +457,69 @@ function buildSysList(parts){
 function syncChips(){
  for(const k in GRPMAP){const arr=GRPMAP[k],n=arr.filter(s=>SYSVIS[s]).length,e=document.querySelector("#ly input[data-l='"+k+"']");if(e){e.checked=n===arr.length;e.indeterminate=n>0&&n<arr.length}}
 }
+// ---- v0.6: 外皮キャリブレーション
+const SKIN_U={uFat:{value:0},uMus:{value:0},uTX:{value:1},uTZ:{value:1}};
+const CAL_DEF={s:1,x:0,y:0,z:0,tx:1,tz:1};
+let CAL=Object.assign({},CAL_DEF);
+try{const q=JSON.parse(localStorage.getItem('corps.skin.cal.v1')||'null');if(q)for(const k in CAL_DEF)if(typeof q[k]==='number'&&isFinite(q[k]))CAL[k]=q[k]}catch(e){}
+let skinHold=null,skinZc=0;
+function calSave(){try{localStorage.setItem('corps.skin.cal.v1',JSON.stringify(CAL))}catch(e){}}
+function calPaint(){const ID={s:'v_s',x:'v_x',y:'v_y',z:'v_z',tx:'v_tx',tz:'v_tz'};
+ for(const k in ID){const r=document.getElementById('c_'+k),v=document.getElementById(ID[k]);if(r&&document.activeElement!==r)r.value=CAL[k];if(v)v.textContent=(k==='x'||k==='y'||k==='z')?((CAL[k]>0?'+':'')+CAL[k].toFixed(1)):CAL[k].toFixed(2)}}
+function calApply(){calSave();calPaint()}
+(function(){const el=document.getElementById('cal');if(!el)return;
+ const bb=document.getElementById('calb');bb.onclick=()=>{el.classList.toggle('on');bb.classList.toggle('on',el.classList.contains('on'));
+  if(el.classList.contains('on')){xr&&xr.click&&0;/*noop*/} };
+ const cl=()=>{el.classList.remove('on');bb.classList.remove('on')};
+ document.getElementById('calx').onclick=cl;document.getElementById('c_cls').onclick=cl;
+ for(const k of ['s','x','y','z','tx','tz']){const r=document.getElementById('c_'+k);if(!r)continue;r.oninput=()=>{CAL[k]=parseFloat(r.value);calApply()}}
+ document.getElementById('c_rst').onclick=()=>{Object.assign(CAL,CAL_DEF);calApply()};
+ calPaint();
+})();
 function makeSkinMat(){
- return new THREE.MeshPhysicalMaterial({color:new THREE.Color(0xdfb096).convertSRGBToLinear(),roughness:.56,metalness:0,
+ const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0xdfb096).convertSRGBToLinear(),roughness:.56,metalness:0,
   clearcoat:.16,clearcoatRoughness:.55,sheen:.35,sheenColor:new THREE.Color(0xffd8c8).convertSRGBToLinear(),sheenRoughness:.85,
   envMapIntensity:.55,vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1});
+ m.onBeforeCompile=sh=>{
+  sh.uniforms.uFat=SKIN_U.uFat;sh.uniforms.uMus=SKIN_U.uMus;sh.uniforms.uTX=SKIN_U.uTX;sh.uniforms.uTZ=SKIN_U.uTZ;
+  sh.vertexShader='uniform float uFat,uMus,uTX,uTZ;\nfloat awg(float x,float c,float w){float t=(x-c)/w;return exp(-t*t);}\n'+sh.vertexShader;
+  sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+{ float yy=position.y,ax=abs(position.x),fr=smoothstep(-0.010,0.050,position.z);
+  float mdel=awg(yy,1.335,0.050)*smoothstep(0.120,0.170,ax);
+  float marm=awg(yy,1.200,0.090)*smoothstep(0.155,0.200,ax);
+  float mq=awg(yy,0.680,0.130)*fr*smoothstep(0.040,0.090,ax);
+  float mb=(mdel*0.30+marm*0.25+mq*0.30)*uMus;
+  objectNormal=normalize(objectNormal+vec3(sign(position.x)*mb*0.80,0.0,fr*mb*0.65)); }`);
+  sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+{ vec3 P=position;float yy=P.y,ax=abs(P.x),side=P.x<0.0?-1.0:1.0;
+  float fr=smoothstep(-0.010,0.050,P.z),bk=smoothstep(0.010,-0.050,P.z);
+  float torso=smoothstep(0.80,0.90,yy)*(1.0-smoothstep(1.30,1.44,yy));
+  float ff=uFat,mm=uMus,dx=0.0,dy=0.0,dz=0.0;
+  float ab=awg(yy,1.000,0.085)*fr*torso;                        /* 下腹部（前） */
+  dz+=0.055*ff*ab;dx+=side*0.016*ff*ab;
+  float fl=awg(yy,1.030,0.095)*torso*smoothstep(0.02,0.08,ax)*(1.0-smoothstep(0.115,0.160,ax));
+  dx+=side*0.040*ff*fl;                                         /* 側腹・腰 */
+  float gl=awg(yy,0.945,0.075)*bk*(1.0-smoothstep(0.085,0.130,ax));
+  dz-=0.050*ff*gl;dy-=0.014*ff*gl;                              /* 臀部（後・下垂） */
+  float th=awg(yy,0.700,0.150)*smoothstep(0.045,0.110,ax);
+  dx+=side*0.030*ff*th;dz+=0.018*ff*th*fr;                      /* 大腿 */
+  float br=awg(yy,1.205,0.055)*fr*smoothstep(0.015,0.050,ax)*(1.0-smoothstep(0.120,0.165,ax));
+  dz+=0.045*ff*br;                                              /* 胸部 */
+  float mdel=awg(yy,1.335,0.050)*smoothstep(0.120,0.170,ax);
+  float marm=awg(yy,1.200,0.090)*smoothstep(0.155,0.200,ax);
+  float mq=awg(yy,0.680,0.130)*fr*smoothstep(0.040,0.090,ax);
+  float mc=awg(yy,0.340,0.080)*bk*smoothstep(0.040,0.090,ax);
+  float mcore=awg(yy,1.030,0.100)*torso*(1.0-smoothstep(0.090,0.130,ax));
+  float mb=(mdel*0.30+marm*0.22+mq*0.30+mc*0.20)*mm;
+  vec3 t2=vec3(P.x+dx,P.y+dy,P.z+dz)+normalize(objectNormal)*(mb*0.022);
+  t2.x-=side*0.014*mm*mcore;
+  t2.z-=0.010*mm*mcore*fr;                                      /* 腹直筋・腹斜筋は引き締め */
+  float tz=smoothstep(0.84,0.94,yy)*(1.0-smoothstep(1.36,1.46,yy));
+  t2.x=mix(t2.x,t2.x*uTX,tz);
+  t2.z=mix(t2.z,(t2.z+0.020)*uTZ-0.020,tz);                     /* 胴体の厚み・幅の校正 */
+  transformed=t2; }`);
+ };
+ return m;
 }
 function sculptSkin(g,refined){
  const pos=g.attributes.position;if(!g.attributes.normal)g.computeVertexNormals();
@@ -507,8 +581,8 @@ function applySkin(root,refined){
  sculptSkin(g,!!refined);
  const mat=makeSkinMat();
  const nm=new THREE.Mesh(g,mat);nm.frustumCulled=false;nm.name='HuBMAP_skin';
- const holder=new THREE.Group();holder.scale.setScalar(MSCALE);holder.add(nm);
- const zc=-.058*MSCALE,skp=new THREE.Group();skp.position.set(0,0,zc);holder.position.set(0,0,-zc);skp.add(holder);
+ const holder=new THREE.Group();holder.scale.setScalar(MSCALE*CAL.s);holder.add(nm);skinHold=holder;
+ const zc=-.058*MSCALE;skinZc=zc;const skp=new THREE.Group();skp.position.set(CAL.x,CAL.y,zc+CAL.z);holder.position.set(0,0,-zc);skp.add(holder);
  scene.add(skp);skinPiv=skp;skinMat=mat;skinMesh=nm;ST.skin=1;ST_();
 }
 function loadSkin(){
@@ -583,7 +657,7 @@ function gl3(dt){
  if(glbG.visible){GM.forEach(m=>{const l=m.userData.l,v=!!LY[l];m.visible=v;if(!v)return;(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{x.opacity=l==='musc'?mA:1;x.depthWrite=x.opacity>=1;if(x.emissive){x.emissive.setRGB(1,.14,.1);x.emissiveIntensity=l==='organ'?ir*.6+(/heart|cardi/i.test(m.name)?hg:0):0}})});
   ANI.forEach(a=>a.p.scale.setScalar(a.k==='heart'?1+.1*AN.beat:1+.06*AN.br))}
  if(ST.atlas){for(let i=0;i<atlMeshes.length;i++){const m=atlMeshes[i];m.visible=!!SYSVIS[m.userData.system]}}
- if(skinPiv){skinPiv.visible=!!ST.skin&&skV;skinMat.opacity=skA;skinMat.transparent=skA<1;skinMat.depthWrite=skA>=1;skinMat.color.setRGB(SK[0]/255,SK[1]/255,SK[2]/255).convertSRGBToLinear();const sx=1+.18*clamp(f,-.4,1.8)+.04*mu+.12*e;skinPiv.scale.set(sx,1,sx)}
+ if(skinPiv){skinPiv.visible=!!ST.skin&&skV;skinMat.opacity=skA;skinMat.transparent=skA<1;skinMat.depthWrite=skA>=1;skinMat.color.setRGB(SK[0]/255,SK[1]/255,SK[2]/255).convertSRGBToLinear();skinPiv.position.set(CAL.x,CAL.y,skinZc+CAL.z);if(skinHold)skinHold.scale.setScalar(MSCALE*CAL.s);SKIN_U.uFat.value=clamp(f,0,1.8)+.45*e;SKIN_U.uMus.value=clamp(mu,0,2);SKIN_U.uTX.value=CAL.tx;SKIN_U.uTZ.value=CAL.tz}
  renderer.render(scene,camera);
 }
 window.addEventListener('load',()=>{if(HAS3&&typeof THREE.GLTFLoader!=='undefined'&&typeof THREE.OrbitControls!=='undefined'){init3();loadSkin();boot()}else cw0.insertAdjacentText('afterbegin','Three.js を読み込めませんでした')});

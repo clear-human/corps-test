@@ -719,7 +719,7 @@ if(S.play){acc+=dt*S.speed*3;let k=Math.min(120,Math.floor(acc));acc=Math.min(ac
 ecg(dt);gl3(dt);vt+=dt;tt+=dt;if(vt>.1){vt=0;draw();hud()}
 if(tt>1){tt=0;if(document.querySelector("details").open)document.getElementById("tel").textContent=JSON.stringify(getBodyTelemetry(),null,1)}
 requestAnimationFrame(frame)}
-BrainInterface.reset();L("corps v0.5 起動：日本人成人女性ベースライン（08:00・周期5日目）","p");draw();requestAnimationFrame(frame);
+BrainInterface.reset();L("corps v0.6 起動：日本人成人女性ベースライン（08:00・周期5日目）","p");draw();requestAnimationFrame(frame);
 
 </script></script>
 <script>

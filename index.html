@@ -387,7 +387,7 @@ function atlasMaterial(id){
 }
 function init3(){
  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
- renderer.setClearColor(0,0);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.84;
+ renderer.setClearColor(0,0);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.76;
  scene=new THREE.Scene();
  camera=new THREE.PerspectiveCamera(30,1,10,1500);camera.position.set(90,95,290);
  ctl=new THREE.OrbitControls(camera,cv);ctl.target.set(0,80,0);ctl.enableDamping=true;ctl.screenSpacePanning=true;ctl.minDistance=25;ctl.maxDistance=520;
@@ -486,7 +486,7 @@ const SKIN_FRAG_BODY=`
  // --- 肌の色ムラ（低周波）
  float mo=fbm3(P*6.5);
  diffuseColor.rgb*=0.93+0.14*mo;
- diffuseColor.rgb*=vec3(0.88,0.78,0.70);
+ diffuseColor.rgb*=vec3(0.94,0.76,0.60);
 
  // --- 掌・足底（角質が厚く明るい）
  float palm=clamp(gs3(P,vec3(sd*0.395,0.795,-0.010),vec3(0.055,0.055,0.035))+gs3(P,vec3(sd*0.100,0.020,0.030),vec3(0.050,0.022,0.055)),0.0,1.0);

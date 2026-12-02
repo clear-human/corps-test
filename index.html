@@ -493,6 +493,13 @@ function armWeights(g){const p=g.attributes.position,n=p.count,a=new Float32Arra
   a[i]=sst(1.360,1.243,y)*sst(armT(y)-0.004,armT(y)+0.022,ax);}
  return a}
 // ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
 const SKIN_FRAG_COMMON=`
 uniform float uFlush,uPale,uVein,uPore,uSSS;
 uniform float uPallor,uCyan,uJaund,uSweat,uDry,uRash,uWound,uBleed,uLesion;
@@ -508,9 +515,9 @@ float gs3(vec3 p,vec3 c,vec3 r){vec3 d=(p-c)/r;return exp(-dot(d,d));}
 vec3 sRGBt(vec3 c){return pow(c,vec3(2.2));}
 // short hair stroke pattern: streaks along 'dir' (a unit-ish direction in pattern space)
 float strands(vec3 p,vec3 dir,float dens,float width){
- vec3 q=p*vec3(900.0)+dir*(vn(p*vec3(26.0))-0.5)*0.6;
- float a=vn(q*vec3(1.0,1.0,1.0));
- float b=vn(p*vec3(2200.0,2200.0,2200.0)+vec3(3.1));
+ vec3 q=p*vec3(420.0)+dir*(vn(p*vec3(24.0))-0.5)*0.6;
+ float a=vn(q);
+ float b=vn(p*vec3(1050.0)+vec3(3.1));
  return smoothstep(1.0-width,1.0,a*0.72+b*0.42)*dens;
 }
 `;
@@ -563,18 +570,18 @@ const SKIN_FRAG_BODY=`
  // --- 目（閉じた瞼の裂け目に眼球を描く）
  float exx=(ax-0.0286)/0.0152;
  float lens=1.0-min(1.0,abs(exx));
- float halfH=0.0042*pow(max(lens,0.0),0.52);
+ float halfH=0.0030*pow(max(lens,0.0),0.52)+0.0004;
  float eyy=yy-1.5472-0.0011*clamp(exx,-1.0,1.0);
- float eyeM=smoothstep(halfH*1.20,halfH*0.55,abs(eyy))*step(0.0,lens);
+ float eyeM=smoothstep(halfH*1.20,halfH*0.55,abs(eyy))*step(0.0,lens)*step(0.0008,halfH);
  eyeM*=smoothstep(0.010,0.024,zz);
- float irr=length(vec2((ax-0.0286)/0.0068,(yy-1.5473)/0.0068));
- float irisM=smoothstep(1.00,0.86,irr);
- float pupM=smoothstep(0.42,0.28,irr);
- vec3 scl=sRGBt(vec3(0.46,0.44,0.42))*(1.0-0.42*smoothstep(0.05,0.95,abs(exx)));
+ float irr=length(vec2((ax-0.0286)/0.0080,(yy-1.5472)/0.0080));
+ float irisM=smoothstep(1.00,0.82,irr);
+ float pupM=smoothstep(0.34,0.22,irr);
+ vec3 scl=sRGBt(vec3(0.52,0.45,0.42))*(1.0-0.35*smoothstep(0.05,0.95,abs(exx)))*(0.72+0.28*cos(clamp(eyy/max(halfH,0.0006),-1.6,1.6)));
  scl*=1.0-0.66*smoothstep(0.0012,-0.0022,eyy);
  scl=mix(scl,sRGBt(vec3(0.62,0.44,0.42)),0.40*smoothstep(0.55,1.0,abs(exx)));
  // 虹彩の筋・輪部
- vec3 irs=sRGBt(vec3(0.28,0.17,0.11))*(0.62+0.58*fbm3(vec3(ax*2400.0,yy*2400.0,5.0)));
+ vec3 irs=sRGBt(vec3(0.36,0.21,0.12))*(0.58+0.66*fbm3(vec3(ax*1500.0,yy*1500.0,5.0)));
  irs=mix(irs,sRGBt(vec3(0.12,0.07,0.045)),smoothstep(0.86,1.0,irr));
  diffuseColor.rgb=mix(diffuseColor.rgb,scl,eyeM*0.96);
  diffuseColor.rgb=mix(diffuseColor.rgb,irs,eyeM*irisM*0.96);
@@ -620,20 +627,21 @@ const SKIN_FRAG_BODY=`
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.52,0.22,0.24)),intro*0.80);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.26,0.26)),hood*0.55);
  // 陰毛（恥丘の三角形・濃さと縮れ）
- float pubV=smoothstep(0.004,0.020,vv)*(1.0-smoothstep(0.030,0.044,vv));
- float pubTri=(1.0-smoothstep(0.020,0.030,ax))*pubV;
- float curl=vn(vec3(ax*1500.0,(vv)*1500.0,4.0))*0.6+vn(vec3(ax*3300.0,vv*3300.0,8.0))*0.4;
- float pubM=clamp(pubTri*(0.55+0.9*smoothstep(0.42,0.72,curl))*uHairP,0.0,1.0);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.16,0.10,0.08)),pubM*0.92);
+ float pubV=smoothstep(-0.030,-0.008,vv)*(1.0-smoothstep(0.018,0.032,vv));
+ float pubTri=(1.0-smoothstep(0.026,0.036,ax+0.002*sin(vv*260.0)))*pubV;
+ float curl=vn(vec3(ax*880.0,vv*880.0,4.0))*0.50+vn(vec3(ax*380.0,vv*380.0,9.0))*0.50;
+ float pubM=clamp(pubTri*(0.74+0.42*smoothstep(0.24,0.62,curl))*uHairP,0.0,1.0);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.13,0.085,0.065)),pubM*0.94);
+ poreH+=pubM*0.00035;
  // 股間の陰影
  float cr=gs3(P,vec3(0.0,0.705,-0.010),vec3(0.030,0.060,0.030));
  diffuseColor.rgb*=1.0-0.42*cr;
  diffuseColor.rgb*=1.0-0.20*gs3(P,vec3(0.0,0.762,0.010),vec3(0.026,0.020,0.020));
 
  // --- 腋毛
- float ax0=gs3(P,vec3(sd*0.132,1.240,0.006),vec3(0.016,0.030,0.020));
- float axStr=vn(vec3(ax*1800.0,yy*900.0,5.0));
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.18,0.12,0.09)),clamp(ax0*(0.4+0.9*axStr)*uHairA,0.0,1.0)*0.85);
+ float ax0=gs3(P,vec3(sd*0.132,1.240,0.004),vec3(0.018,0.032,0.022));
+ float axStr=vn(vec3(ax*520.0,yy*260.0,5.0))*0.6+vn(vec3(ax*190.0,yy*95.0,2.0))*0.4;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.17,0.11,0.085)),clamp(ax0*(0.45+0.85*axStr)*uHairA,0.0,1.0)*0.88);
 
  // --- 紅潮（毛細血管床の多い部位）
  float fl1=gs3(P,vec3(0.048,1.543,0.030),vec3(0.026,0.020,0.020))
@@ -664,9 +672,9 @@ const SKIN_FRAG_BODY=`
 
  // --- 毛穴・キメ
  float lod=clamp(1.0-length(fwidth(P))*1200.0,0.0,1.0);
- float pFine=vn(P*vec3(900.0)+vec3(3.7));
- float pMid=vn(P*vec3(250.0)+vec3(1.3));
- float pCelle=1.0-abs(vn(P*vec3(620.0)+vec3(9.1))*2.0-1.0);
+ float pFine=vn(P*vec3(430.0)+vec3(3.7));
+ float pMid=vn(P*vec3(150.0)+vec3(1.3));
+ float pCelle=1.0-abs(vn(P*vec3(300.0)+vec3(9.1))*2.0-1.0);
  poreH+=((pFine-0.5)*0.00020*lod+(pCelle-0.55)*0.00026*lod+(pMid-0.5)*0.00022)*(0.35+0.65*uPore);
  diffuseColor.rgb*=1.0-0.20*lod*smoothstep(0.50,1.0,pFine);
  diffuseColor.rgb*=1.0-0.07*lod*smoothstep(0.70,1.0,pCelle);
@@ -700,11 +708,12 @@ const SKIN_FRAG_BODY=`
  vec3 cellF=floor(fq);
  float rnd=h31(cellF+vec3(11.0));
  float dcell=length(fract(fq)-0.5);
- float spot=step(0.90,1.0-min(1.0,uRash)*0.34+rnd*0.10)*smoothstep(0.36,0.16,dcell);
+ float thr=1.010-min(1.0,uRash)*0.120;
+ float spot=step(thr,rnd)*smoothstep(0.36,0.16,dcell);
  float spotBody=smoothstep(0.30,0.05,dcell)*rnd;
  vec3 spotCol=mix(sRGBt(vec3(0.82,0.32,0.30)),sRGBt(vec3(0.62,0.20,0.22)),rnd);
- diffuseColor.rgb=mix(diffuseColor.rgb,spotCol,clamp(spot*0.80+uRash*0.10*spotBody,0.0,0.9));
- poreH+=spot*0.0007;
+ diffuseColor.rgb=mix(diffuseColor.rgb,spotCol,clamp(spot*0.85+uRash*0.08*spotBody,0.0,0.9));
+ poreH+=spot*0.0008;
  // 外傷・出血（裂傷：暗赤＋浸出、下への血の筋、周囲の赤み）
  float wd=length((P-uWoundPos)*vec3(1.0,1.15,1.0));
  float wn=fbm3(P*vec3(120.0,120.0,120.0));

@@ -500,6 +500,8 @@ function armWeights(g){const p=g.attributes.position,n=p.count,a=new Float32Arra
 // ===== skull/finish helpers: v0.8 skin fragment =====
 // ===== skull/finish helpers: v0.8 skin fragment =====
 // ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
+// ===== skull/finish helpers: v0.8 skin fragment =====
 const SKIN_FRAG_COMMON=`
 uniform float uFlush,uPale,uVein,uPore,uSSS;
 uniform float uPallor,uCyan,uJaund,uSweat,uDry,uRash,uWound,uBleed,uLesion;
@@ -627,11 +629,12 @@ const SKIN_FRAG_BODY=`
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.52,0.22,0.24)),intro*0.80);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.26,0.26)),hood*0.55);
  // 陰毛（恥丘の三角形・濃さと縮れ）
- float pubV=smoothstep(-0.030,-0.008,vv)*(1.0-smoothstep(0.018,0.032,vv));
- float pubTri=(1.0-smoothstep(0.026,0.036,ax+0.002*sin(vv*260.0)))*pubV;
- float curl=vn(vec3(ax*880.0,vv*880.0,4.0))*0.50+vn(vec3(ax*380.0,vv*380.0,9.0))*0.50;
- float pubM=clamp(pubTri*(0.74+0.42*smoothstep(0.24,0.62,curl))*uHairP,0.0,1.0);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.13,0.085,0.065)),pubM*0.94);
+ float edgeN=vn(vec3(ax*210.0,vv*210.0,3.0))-0.5;
+ float pubV=smoothstep(-0.036,-0.016,vv+0.014*edgeN)*(1.0-smoothstep(0.014,0.036,vv+0.014*edgeN));
+ float pubTri=(1.0-smoothstep(0.020,0.038,ax+0.010*edgeN))*pubV;
+ float curl=vn(vec3(ax*1500.0,vv*1500.0,4.0))*0.55+vn(vec3(ax*640.0,vv*640.0,9.0))*0.45;
+ float pubM=clamp(pubTri*(0.90+0.16*curl)*uHairP,0.0,1.0);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.115,0.075,0.058)),pubM*0.95);
  poreH+=pubM*0.00035;
  // 股間の陰影
  float cr=gs3(P,vec3(0.0,0.705,-0.010),vec3(0.030,0.060,0.030));

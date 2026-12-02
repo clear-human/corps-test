@@ -1049,7 +1049,7 @@ function buildHair(g){
  cx/=cnt;cz/=cnt;
  const YC=1.583,RY=0.084,RX=0.075,RXB=0.093;  // 頭部の近似楕円体（左右0.075・前後0.093）
  const TOPY=1.6655,NA=72,NR=15;
- const yEnd=a=>1.599-0.128*(1-Math.cos(a))/2;   // a=0:前（生え際） a=π:後ろ（襟足）
+ const yEnd=a=>1.599-0.148*(1-Math.cos(a))/2;   // a=0:前（生え際） a=π:後ろ（襟足）
  const R=a=>1.0/Math.sqrt(Math.pow(Math.sin(a)/RX,2.0)+Math.pow(Math.cos(a)/RXB,2.0));
  const P=[],IDX=[];
  const ring=(a,rad,y)=>[cx+rad*Math.sin(a),y,cz+rad*Math.cos(a)];
@@ -1063,8 +1063,8 @@ function buildHair(g){
    const y=ye+(TOPY-ye)*u;
    const t=clamp((y-YC)/RY,-1,1);
    const base=(y<YC-RY*0.92)?R(a)*0.90:R(a)*Math.sqrt(Math.max(0.02,1-t*t));
-   const puff=0.0055+0.0095*Math.pow(u,1.3)+0.0016*Math.sin(a*11.0+y*46.0)+0.0010*Math.sin(a*23.0+1.7);
-   ringIdx.push(P.length);
+   const puff=0.0040+0.0062*Math.pow(u,1.5)+0.0014*Math.sin(a*11.0+y*46.0)+0.0009*Math.sin(a*23.0+1.7);
+   ringIdx.push(P.length/3);
    P.push(...ring(a,base+puff,y));
   }
   rings.push(ringIdx);
@@ -1074,7 +1074,7 @@ function buildHair(g){
  for(let j=0;j<NA;j++){
   const a=-Math.PI+2*Math.PI*j/NA, ye=yEnd(a), t=clamp((ye-YC)/RY,-1,1);
   const base=(ye<YC-RY*0.92)?R(a)*0.90:R(a)*Math.sqrt(Math.max(0.02,1-t*t));
-  rimIdx.push(P.length); P.push(...ring(a,base*0.995+0.0012,ye+0.001));
+  rimIdx.push(P.length/3); P.push(...ring(a,base*0.995+0.0012,ye+0.001));
  }
  // 面（リング間）
  for(let k=0;k<NR;k++)for(let j=0;j<NA;j++){
@@ -1085,29 +1085,22 @@ function buildHair(g){
  for(let j=0;j<NA;j++){const j2=(j+1)%NA,a=rimIdx[j],b=rimIdx[j2],c=rings[0][j2],d=rings[0][j];
   IDX.push(a,b,c,a,c,d);}
  // 頭頂のキャップ（リング最上部を閉じる）
- const pole=P.length; P.push(cx,TOPY+0.006,cz);
+ const pole=P.length/3; P.push(cx,TOPY+0.006,cz);
  for(let j=0;j<NA;j++){const j2=(j+1)%NA;IDX.push(rings[NR][j],rings[NR][j2],pole);}
- // 前髪・生え際の毛束（根元から先へ細る3角形）
- for(let j=0;j<NA;j+=1){
+ // 前髪（生え際から額へわずかに垂れる帯）
+ const fr0=[],fr1=[];
+ for(let j=0;j<NA;j++){
   const a=-Math.PI+2*Math.PI*j/NA;
-  if(Math.cos(a)<-0.15)continue;             // 前頭部と側頭部のみ
   const ye=yEnd(a), t=clamp((ye-YC)/RY,-1,1);
-  const base=R(a)*Math.sqrt(Math.max(0.02,1-t*t));
-  const r0=base+0.006;
-  const p0=ring(a,r0,ye), p1=ring(a,(r0)*1.02,ye-0.002);
-  const len=0.010+0.020*Math.pow(Math.max(0,Math.cos(a)),0.6)*(0.5+0.5*Math.sin(j*2.7));
-  const sway=0.0045*Math.sin(j*1.9);
-  const p2=ring(a+sway/0.12,(r0)*1.05,ye-len*0.55);
-  const p3=ring(a+sway/0.10,(r0)*1.02,ye-len);
-  const w=0.0024*(1.0-0.4*Math.abs(Math.cos(a)));
-  const idx0=P.length;
-  P.push(p0[0]-w,p0[1],p0[2], p0[0]+w,p0[1],p0[2], p1[0]+w*0.7,p1[1],p1[2], p1[0]-w*0.7,p1[1],p1[2]);
-  const idx1=P.length;
-  P.push(p2[0]-w*0.5,p2[1],p2[2], p2[0]+w*0.5,p2[1],p2[2], p3[0],p3[1],p3[2]);
-  IDX.push(idx0,idx0+1,idx0+2, idx0,idx0+2,idx0+3);
-  IDX.push(idx1,idx1+1,idx0+2, idx1+1,idx1+2,idx0+2);
-  IDX.push(idx1,idx0+2,idx0+3);
+  const base=(ye<YC-RY*0.92)?R(a)*0.90:R(a)*Math.sqrt(Math.max(0.02,1-t*t));
+  const isFront=Math.max(0,Math.cos(a));
+  const drop=0.003+0.012*Math.pow(isFront,0.8);
+  fr0.push(P.length/3); P.push(...ring(a,base+0.0055,ye-drop));
+  fr1.push(P.length/3); P.push(...ring(a,base+0.0030,ye-drop-0.006*isFront));
  }
+ for(let j=0;j<NA;j++){const j2=(j+1)%NA;
+  IDX.push(rings[0][j],rings[0][j2],fr0[j2], rings[0][j],fr0[j2],fr0[j]);
+  IDX.push(fr0[j],fr0[j2],fr1[j2], fr0[j],fr1[j2],fr1[j]);}
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));
  geo.setIndex(IDX);

@@ -517,14 +517,14 @@ const SKIN_FRAG_BODY=`
  // --- 目（閉じた眼瞼の上に眼球の色を描く）
  float exx=(ax-0.0286)/0.0152;
  float lens=1.0-min(1.0,abs(exx));
- float halfH=0.0052*pow(max(lens,0.0),0.46);
+ float halfH=0.0044*pow(max(lens,0.0),0.50);
  float eyy=yy-1.5472-0.0011*clamp(exx,-1.0,1.0);
  float eyeM=smoothstep(halfH*1.16,halfH*0.60,abs(eyy))*step(0.0,lens);
  eyeM*=smoothstep(0.008,0.022,zz);
  float irr=length(vec2((ax-0.0284)/0.0066,(yy-1.5474)/0.0066));
  float irisM=smoothstep(1.00,0.84,irr);
  float pupM=smoothstep(0.40,0.27,irr);
- vec3 scl=sRGBt(vec3(0.50,0.49,0.48))*(1.0-0.42*smoothstep(0.10,1.0,abs(exx)));
+ vec3 scl=sRGBt(vec3(0.44,0.43,0.42))*(1.0-0.50*smoothstep(0.05,0.95,abs(exx)));
  scl*=1.0-0.68*smoothstep(0.0010,-0.0024,eyy);
  scl=mix(scl,sRGBt(vec3(0.62,0.44,0.42)),0.35*smoothstep(0.55,1.0,abs(exx)));
  vec3 irs=sRGBt(vec3(0.30,0.18,0.11))*(0.68+0.52*fbm3(vec3(ax*1800.0,yy*1800.0,5.0)));

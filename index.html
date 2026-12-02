@@ -288,7 +288,7 @@ function ch(Q,p,r,n){for(let i=0;i<p.length-1;i++)tube(Q,p[i],p[i+1],()=>r,1,n||
 const path=(p,r,n)=>ch([],p,r,n);
 const HAS3=typeof THREE!=='undefined';
 const LY={skin:1,bone:0,musc:0,organ:0,repro:0,vessel:0,sense:0};
-const GRPMAP={bone:['skeletal','connective'],musc:['muscular'],organ:['cardiac','digestive','respiratory','urinary','lymphatic','endocrine'],repro:['reproductive','pregnancy'],vessel:['arterial','venous','nervous'],sense:['sensory']};
+const GRPMAP={bone:['skeletal','connective'],musc:['muscular'],organ:['cardiac','digestive','respiratory','urinary','lymphatic','endocrine'],repro:['reproductive'] /* 妊娠参照は既定OFF。個別トグル(data-s=pregnancy)でのみ表示 */,vessel:['arterial','venous','nervous'],sense:['sensory']};
 const SYS16=[['skeletal','骨格','#e2d9ba'],['muscular','筋肉','#a85b50'],['cardiac','心臓','#b96760'],['sensory','感覚器','#b0c8ce'],['arterial','動脈','#c05245'],['venous','静脈','#527c9f'],['nervous','神経','#d8b565'],['respiratory','呼吸器','#b98991'],['digestive','消化器','#b8916b'],['urinary','泌尿器','#b47961'],['lymphatic','リンパ','#879f7c'],['endocrine','内分泌','#c5a09a'],['reproductive','生殖器・乳腺','#bda098'],['pregnancy','妊娠参照','#b88380'],['connective','結合組織','#aec3bb'],['integumentary','体表（除外）','#ba9b7d']];
 const SYSCOL={},SYSLABEL={},SYSVIS={};
 SYS16.forEach(s=>{SYSCOL[s[0]]=s[2];SYSLABEL[s[0]]=s[1];SYSVIS[s[0]]=0});

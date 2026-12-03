@@ -563,7 +563,7 @@ const SKIN_FRAG_BODY=`
  float fcx=-0.0075;
  float fax=abs(P.x-fcx);
  // --- 唇（実測の口唇位置 y=1.4925 に合わせ、上唇の弓・口唇線・縦じわ・ツヤ）
- float mw=0.0310, my0=1.4925;
+ float mw=0.0290, my0=1.4925;
  float mx=clamp(fax/mw,0.0,1.0);
  float curve=0.0022*mx*mx;                       // 口角がわずかに上がる
  float dyy=yy-(my0+curve);
@@ -593,11 +593,11 @@ const SKIN_FRAG_BODY=`
  float esd=P.x<ecx?-1.0:1.0;
  float exx=(eax-0.0278)/0.0156;
  float lens=1.0-min(1.0,abs(exx));
- float halfH=0.0047*pow(max(lens,0.0),0.46)+0.0006;
+ float halfH=0.0052*pow(max(lens,0.0),0.46)+0.0006;
  float eyy=yy-1.5573-0.0011*esd*clamp(abs(exx),0.0,1.0);
  float eyeM=smoothstep(halfH*1.12,halfH*0.60,abs(eyy))*step(0.0,lens)*step(0.0008,halfH);
  eyeM*=smoothstep(0.012,0.026,zz);
- float irr=length(vec2((eax-0.0278)/0.0058,(yy-1.5573)/0.0058));
+ float irr=length(vec2((eax-0.0278)/0.0062,(yy-1.5573)/0.0062));
  float irisM=smoothstep(1.00,0.86,irr);
  float pupM=smoothstep(0.42,0.30,irr);
  vec3 scl=sRGBt(vec3(0.70,0.62,0.58))*(1.0-0.22*smoothstep(0.05,0.95,abs(exx)));
@@ -1142,7 +1142,7 @@ function buildHair(g){
  cx/=cnt;cz/=cnt;
  const YC=1.583,RY=0.084,RX=0.085,RXB=0.098,TOPY=1.6655,NA=72,NR=15;
  const HG=1+0.55*clamp(V8.hairDays/90,0,1);
- const yEnd=a=>1.597-0.088*(1-Math.cos(a))/2;   // a=0:前（生え際） a=π:後ろ（襟足）
+ const yEnd=a=>1.607-0.096*(1-Math.cos(a))/2;   // a=0:前（生え際） a=π:後ろ（襟足）
  const R=a=>1.0/Math.sqrt(Math.pow(Math.sin(a)/RX,2.0)+Math.pow(Math.cos(a)/RXB,2.0));
  const P=[],IDX=[];
  const ring=(a,rad,y)=>[cx+rad*Math.sin(a),y,cz+rad*Math.cos(a)];
@@ -1187,7 +1187,7 @@ function buildHair(g){
   const ye=yEnd(a), t=clamp((ye-YC)/RY,-1,1);
   const base=(ye<YC-RY*0.92)?R(a)*0.90:R(a)*Math.sqrt(Math.max(0.02,1-t*t));
   const isFront=Math.max(0,Math.cos(a));
-  const drop=(0.003+0.014*Math.pow(isFront,0.8))*(1+0.4*(HG-1));
+  const drop=(0.002+0.007*Math.pow(isFront,0.8))*(1+0.4*(HG-1));
   fr0.push(P.length/3); P.push(...ring(a,base+0.0055,ye-drop));
   fr1.push(P.length/3); P.push(...ring(a,base+0.0030,ye-drop-0.006*isFront));
  }

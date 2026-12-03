@@ -1532,6 +1532,7 @@ setGender(MED.gender,true);medRefresh();
  if(q.get('sex')==='female'&&maleNow())setGender('female',true);
  if(q.get('cam')==='face'){CAM.g=CQ[1].slice();CAM.k=60}
  if(q.get('cam')==='full'){CAM.g=CQ[0].slice();CAM.k=60}
+ if(q.get('fs')==='1'){const v=document.getElementById('vw');if(v)v.classList.add('fs')}
 }catch(_){}})();
 BrainInterface.reset();L("corps v0.9 起動："+(maleNow()?'男性':'女性')+"ベースライン（08:00・周期5日目）—医療実験パネルで視力・臓器・ホルモンを操作","p");draw();requestAnimationFrame(frame);
 

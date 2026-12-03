@@ -82,6 +82,8 @@ pre{font-size:10.5px;max-height:170px;overflow:auto;margin:6px 0 0}
 <div class="r">まつ毛<input type="range" id="h_lash" min="0" max="1.2" step=".05" aria-label="まつ毛の濃さ"><span id="v_lash"></span></div>
 <div class="r">産毛<input type="range" id="h_vel" min="0" max="1" step=".05" aria-label="産毛の濃さ"><span id="v_vel"></span></div>
 <div class="r">発疹<input type="range" id="h_rash" min="0" max="1" step=".05" aria-label="発疹の強さ"><span id="v_rash"></span></div>
+<div class="r">お腹の出具合<input type="range" id="h_belly" min="-1" max="1" step=".05" aria-label="腹部の突出"><span id="v_belly"></span></div>
+<div class="r" style="grid-template-columns:auto 1fr auto;align-items:center"><span>毛の伸び</span><span id="v_hairg" style="color:var(--mu);font-size:11px;text-align:right"></span><button id="h_trim" style="min-height:28px;padding:0 8px;font-size:11px">整える</button></div>
 <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);margin-top:6px"><input type="checkbox" id="h_head" checked> 頭髪を表示（透視モードでは自動で非表示）</label>
 <div class="cn">蒼白・チアノーゼ・黄疸・発汗・血管の浮き・乾燥は、ヘモグロビン／SpO2／肝臓と酸化ストレス／体温と活動／血圧と体脂肪／水分と皮膚バリアから自動で決まります。身長は外皮・骨格・臓器が一体で伸縮します。</div></section>
 <section class="c"><h2>介入シナリオ</h2><div class="g" id="scs"></div><div class="g" style="margin-top:6px"><button class="rs" id="rst" style="flex:1">全体をリセット</button></div></section>
@@ -201,8 +203,8 @@ const p=1+.5*Math.max(0,d("ox"))+.4*Math.max(0,d("infl"))+.3*Math.max(0,d("gluco
 S.pace=Math.min(4,Math.max(.5,p));const a=M.aging;if(!a.pin){a.v+=(S.pace-1)*.008*(S.pace<1?.3:1);a.v=Math.min(100,Math.max(0,a.v))}
 const bm=M.bmr.v=(700+25*M.muscle.v)*(1+.1*d("thyroid")+.1*d("progesterone")),bal=1712*B.intake/.15/1440+ab*4-bm*(1.45+5*B.activity+.25*tr)/1440;
 if(!M.fat.pin)M.fat.v=Math.min(50,Math.max(4,M.fat.v+bal*(bal>0?.85:1)/7700));
-if(!M.muscle.pin)M.muscle.v=Math.min(30,Math.max(12,M.muscle.v+7e-6*tr*(.5+B.protein)-1.2e-6*Math.max(0,d("cortisol")-1.2)-(bal<-.6?5e-7:0)));
-crit();S.t++;if(S.sc&&S.t>=S.sc.end){L(S.sc.name+"が終了。恒常性維持による回復フェーズへ","p");S.sc=null;BrainInterface.reset();mark()}
+if(!M.muscle.pin)M.muscle.v=Math.min(30,Math.max(12,M.muscle.v+2.3e-5*tr*(.5+B.protein)-1.6e-6*Math.max(0,d("cortisol")-1.2)-(bal<-.6?5e-7:0)-(B.activity<0.06?2.2e-7:0))); V8.hairDays=Math.min(400,V8.hairDays+1/1440); /* 毛は1日ごとに伸びる */
+ crit();S.t++;if(S.sc&&S.t>=S.sc.end){L(S.sc.name+"が終了。恒常性維持による回復フェーズへ","p");S.sc=null;BrainInterface.reset();mark()}
 }
 function L(t,c){S.log.unshift({t:S.t,x:t,c});if(S.log.length>40)S.log.pop();S.logDirty=true}
 const fT=t=>{const m=(480+t)%1440;return"Day "+(Math.floor((480+t)/1440)+1)+" "+String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
@@ -243,7 +245,9 @@ document.getElementById("rst").onclick=reset;
 const pl=document.getElementById("pl"),s1=document.getElementById("s1"),s10=document.getElementById("s10");
 pl.onclick=()=>{S.play=!S.play;pl.textContent=S.play?"一時停止":"再生";pl.classList.toggle("on",S.play)};
 s1.onclick=()=>{S.speed=1;s1.classList.add("on");s10.classList.remove("on")};s10.onclick=()=>{S.speed=10;s10.classList.add("on");s1.classList.remove("on")};
-document.getElementById("d24").onclick=()=>{L("24時間を一括で経過させます","p");for(let i=0;i<1440;i++)step();const q=M.glucose;L("24時間経過：血糖 "+fv(q)+" / 老化ペース ×"+S.pace.toFixed(2),"p")};
+document.getElementById("d24").onclick=()=>{const w0=wt(),f0=M.fat.v,h0=heightNow(),d0=V8.hairDays;L("24時間を一括で経過させます","p");for(let i=0;i<1440;i++)step();const q=M.glucose;
+ L("24時間経過：体重 "+(wt()-w0>=0?"+":"")+(wt()-w0).toFixed(2)+" kg／体脂肪 "+(M.fat.v-f0>=0?"+":"")+(M.fat.v-f0).toFixed(2)+" kg／身長 "+h0.toFixed(1)+"→"+heightNow().toFixed(1)+" cm／毛 +"+((V8.hairDays-d0)*0.4).toFixed(1)+" mm／血糖 "+fv(q)+" / 老化ペース ×"+S.pace.toFixed(2),"p");
+ try{rebuildHair()}catch(_){}};
 ["sympathetic","parasympathetic","crh"].forEach(k=>{document.getElementById("b_"+k).oninput=ev=>{BrainInterface[k]=+ev.target.value}});
 function syncB(){["sympathetic","parasympathetic","crh"].forEach(k=>{const e=document.getElementById("b_"+k);if(e&&document.activeElement!==e)e.value=BrainInterface[k]})}
 function pick(id){S.sel=id;const n=M[id],el=document.getElementById("det");el.style.display="block";
@@ -266,7 +270,12 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,cross=(p,
 function wt(){return M.fat.v+M.muscle.v+20.2}
 function bfp(){return M.fat.v/wt()*100}
 function edema(){return clamp(.3*Math.max(0,-d('kidney'))+.12*Math.max(0,d('cortisol')-1)+.15*Math.max(0,d('infl')-1)+.1*Math.max(0,d('bp')-1),0,1)}
-function ff(m,lb){const w0=wt();L(lb+'を一括シミュレート','p');for(let i=0;i<m;i++)step();L(lb+'後：体重 '+w0.toFixed(1)+' → '+wt().toFixed(1)+' kg／体脂肪率 '+bfp().toFixed(1)+'%／老化ペース ×'+S.pace.toFixed(2),'p')}
+function ff(m,lb){const w0=wt(),f0=M.fat.v,m0=M.muscle.v,h0=heightNow(),d0=V8.hairDays;L(lb+'を一括シミュレート','p');
+ for(let i=0;i<m;i++)step();
+ const dh=V8.hairDays-d0;
+ L(lb+'後：体重 '+w0.toFixed(1)+' → '+wt().toFixed(1)+' kg（'+(wt()-w0>=0?'+':'')+(wt()-w0).toFixed(1)+'）／体脂肪 '+M.fat.v.toFixed(1)+' kg（'+(M.fat.v-f0>=0?'+':'')+(M.fat.v-f0).toFixed(1)+'）／筋肉 '+M.muscle.v.toFixed(1)+' kg（'+(M.muscle.v-m0>=0?'+':'')+(M.muscle.v-m0).toFixed(1)+'）／身長 '+heightNow().toFixed(1)+' cm／毛 +'+(dh*0.4).toFixed(1)+' mm／体脂肪率 '+bfp().toFixed(1)+'%','p');
+ try{rebuildHair();applyV8();applyHeight()}catch(_){}}
+function hairTxt(){return (V8.hairDays*0.4).toFixed(1)+' mm（'+Math.round(V8.hairDays)+'日）'}
 document.getElementById('d7').onclick=()=>ff(10080,'1週間');document.getElementById('d30').onclick=()=>ff(43200,'1ヶ月');
 const cv=document.getElementById('cv'),cx=document.createElement('canvas').getContext('2d'),cw0=document.getElementById('cw'),V3={yaw:.5,pit:.08,z:1,xr:false};
 let skinQ=[],mk='',RM=[1,0,1,0],Wd=300,Hd=500,SCL=1,rt=0;
@@ -308,7 +317,7 @@ function r3(dt){rt+=dt;if(rt<.033||cw0.style.display==='none')return;rt=0;
 const w=cv.clientWidth,h=cv.clientHeight,dp=window.devicePixelRatio||1;if(!w)return;
 if(cv.width!==Math.round(w*dp)||cv.height!==Math.round(h*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
 cx.setTransform(dp,0,0,dp,0,0);cx.clearRect(0,0,w,h);Wd=w;Hd=h;SCL=h/178*V3.z;RM=[Math.cos(V3.yaw),Math.sin(V3.yaw),Math.cos(V3.pit),Math.sin(V3.pit)];
-const f=clamp((M.fat.v-14.5)/20,-.5,1.8),mu=clamp((M.muscle.v-19)/5,-1.2,2),e=edema(),key=[f,mu,e].map(x=>x.toFixed(2)).join();
+const f=clamp((M.fat.v-14.5)/11,-.6,2.4),mu=clamp((M.muscle.v-19)/3.2,-1.2,2.4),e=edema(),key=[f,mu,e].map(x=>x.toFixed(2)).join();
 if(key!==mk){mk=key;skinQ=build(f,mu,e)}
 const cy=clamp((96-M.spo2.v)/10,0,1),fl=clamp(d('heart')*.12+d('infl')*.1+d('adrenaline')*.05,-.3,.5);
 paint(skinQ,[238+30*fl-60*cy,196-25*fl-25*cy,170-20*fl+12*cy],V3.xr?.13:1);if(V3.xr)organs(f)}
@@ -505,7 +514,7 @@ function armWeights(g){const p=g.attributes.position,n=p.count,a=new Float32Arra
 const SKIN_FRAG_COMMON=`
 uniform float uFlush,uPale,uVein,uPore,uSSS;
 uniform float uPallor,uCyan,uJaund,uSweat,uDry,uRash,uWound,uBleed,uLesion;
-uniform float uHairP,uHairA,uVellus,uBrow,uLash;
+uniform float uHairP,uHairA,uVellus,uBrow,uLash,uHairG;
 uniform vec3 uWoundPos;
 varying vec3 vP;
 float h31(vec3 p){p=fract(p*0.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -536,13 +545,17 @@ const SKIN_FRAG_BODY=`
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.91,0.76,0.68)),palm*0.26);
 
  // --- 乳輪・乳頭（色味と質感）
- float areola=gs3(P,vec3(sd*0.090,1.190,0.086),vec3(0.018,0.019,0.016));
+ /* 実測の乳頭位置（右 0.0938 / 左 -0.1057, y=1.1878, z=0.0860） */
+ float bcx=P.x<0.0?-0.1057:0.0938;
+ float bcy=1.1878; float bcz=0.0858;
+ float areola=gs3(P,vec3(bcx,bcy,bcz),vec3(0.0195,0.0205,0.0170));
  float areoM=smoothstep(0.10,0.80,areola);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.62,0.40,0.38)),areoM*0.72);
  float amot=vn(P*vec3(1600.0,1600.0,1600.0));
  diffuseColor.rgb*=1.0-0.16*areoM*smoothstep(0.55,1.0,amot);
- float nip=gs3(P,vec3(sd*0.091,1.191,0.094),vec3(0.0072,0.0080,0.0080));
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.32,0.31)),smoothstep(0.25,0.95,nip)*0.60);
+ float nip=gs3(P,vec3(bcx,bcy,bcz+0.0012),vec3(0.0070,0.0078,0.0072));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.32,0.31)),smoothstep(0.25,0.95,nip)*0.62);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.72,0.50,0.46)),smoothstep(0.55,1.0,nip)*0.22);
  poreH+=0.00035*smoothstep(0.2,0.9,nip)*smoothstep(0.35,0.85,amot);
 
  // --- 顔の基準（実測: 鼻・口の中心 x=-0.0075 / 両眼の中点 x=-0.0113、眼間 0.0556）
@@ -553,8 +566,8 @@ const SKIN_FRAG_BODY=`
  float mx=clamp(fax/mw,0.0,1.0);
  float curve=0.0022*mx*mx;                       // 口角がわずかに上がる
  float dyy=yy-(my0+curve);
- float upT=0.0058*(1.0-0.32*mx*mx);
- float loT=0.0074*(1.0-0.28*mx*mx);
+ float upT=0.0062*(1.0-0.30*mx*mx);
+ float loT=0.0080*(1.0-0.26*mx*mx);
  float vnorm=dyy<0.0? (-dyy/upT) : (dyy/loT);
  float lipM=(1.0-smoothstep(0.80,1.02,mx))*(1.0-smoothstep(0.70,1.0,vnorm))*smoothstep(0.020,0.034,zz);
  float lipLine=lipM*exp(-pow(dyy/0.0009,2.0));
@@ -577,13 +590,13 @@ const SKIN_FRAG_BODY=`
  float ecx=-0.0113;
  float eax=abs(P.x-ecx);
  float esd=P.x<ecx?-1.0:1.0;
- float exx=(eax-0.0278)/0.0150;
+ float exx=(eax-0.0278)/0.0156;
  float lens=1.0-min(1.0,abs(exx));
- float halfH=0.0042*pow(max(lens,0.0),0.50)+0.0006;
+ float halfH=0.0047*pow(max(lens,0.0),0.46)+0.0006;
  float eyy=yy-1.5573-0.0011*esd*clamp(abs(exx),0.0,1.0);
  float eyeM=smoothstep(halfH*1.12,halfH*0.60,abs(eyy))*step(0.0,lens)*step(0.0008,halfH);
  eyeM*=smoothstep(0.012,0.026,zz);
- float irr=length(vec2((eax-0.0278)/0.0054,(yy-1.5573)/0.0054));
+ float irr=length(vec2((eax-0.0278)/0.0058,(yy-1.5573)/0.0058));
  float irisM=smoothstep(1.00,0.86,irr);
  float pupM=smoothstep(0.42,0.30,irr);
  vec3 scl=sRGBt(vec3(0.70,0.62,0.58))*(1.0-0.22*smoothstep(0.05,0.95,abs(exx)));
@@ -604,14 +617,14 @@ const SKIN_FRAG_BODY=`
  float glint=exp(-dot(hl,hl)*3.2)*eyeM*step(0.0,irisM);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.98,0.97,0.94)),glint*0.62);
  // 上瞼の影とまつ毛ライン・下瞼の縁
- float ulid=smoothstep(0.35,0.95,eyy/max(halfH,0.0006))*eyeM;
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.26,0.18,0.16)),ulid*0.42);
+ float ulid=smoothstep(0.45,1.00,eyy/max(halfH,0.0006))*eyeM;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.30,0.21,0.19)),ulid*0.30);
  float lashLine=exp(-pow((eyy-halfH*0.92)/0.00070,2.0))*(1.0-smoothstep(0.55,1.02,abs(exx)))*smoothstep(0.30,0.9,lens);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.09,0.06,0.05)),clamp(lashLine,0.0,1.0)*0.88*uLash);
  float lashTip=(1.0-smoothstep(0.0004,0.0021,abs(eyy-halfH*1.05)))*smoothstep(0.35,0.95,abs(exx))*step(0.2,lens);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.10,0.07,0.06)),clamp(lashTip*vn(vec3(eax*2600.0,yy*2600.0,9.0)),0.0,1.0)*0.75*uLash);
  float crease=exp(-pow((yy-1.5645-0.0014*esd*clamp(abs(exx),-1.0,1.0))/0.0016,2.0))*(1.0-smoothstep(0.55,1.0,abs(exx)))*smoothstep(0.012,0.026,zz);
- diffuseColor.rgb*=1.0-0.20*crease;
+ diffuseColor.rgb*=1.0-0.13*crease;
  poreH-=0.00018*crease;
  float lowers=smoothstep(halfH*0.75,halfH*1.15,eyy)*eyeM;
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.86,0.66,0.62)),lowers*0.30);
@@ -619,16 +632,16 @@ const SKIN_FRAG_BODY=`
  // --- 眉（実測の眉弓 y=1.5698 に沿うアーチ）
  float bxx=(eax-0.0278)/0.0132;
  float byc=1.5698+0.0024*exp(-pow((eax-0.0278-0.004)/0.0105,2.0))-0.0022*clamp((eax-0.0278)/0.0132,-1.0,1.0);
- float bth=0.0031*(1.0-0.55*min(1.0,abs(bxx)))*(1.0-0.28*smoothstep(0.1,1.0,bxx));
+ float bth=0.0026*(1.0-0.60*min(1.0,abs(bxx)))*(1.0-0.30*smoothstep(0.1,1.0,bxx));
  float browM=(1.0-smoothstep(0.74,1.02,abs(bxx)))*(1.0-smoothstep(0.50,1.02,abs(yy-byc)/max(bth,0.0004)));
  browM*=smoothstep(0.006,0.014,zz);
  float browS=strands(vec3(eax*1.6,yy,zz),vec3(1.0,0.0,0.0),1.0,0.55);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.20,0.13,0.10)),clamp(browM*(0.42+0.78*browS),0.0,1.0)*0.90*clamp(0.35+uBrow,0.0,1.3));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.26,0.17,0.13)),clamp(browM*(0.40+0.80*browS),0.0,1.0)*0.78*clamp(0.35+uBrow,0.0,1.3));
 
  // --- 小鼻の陰影（実測の鼻孔位置）
  float nost=gs3(P,vec3(ecx-0.0125,1.5160,0.030),vec3(0.0040,0.0026,0.012))
            +gs3(P,vec3(ecx+0.0125,1.5160,0.030),vec3(0.0040,0.0026,0.012));
- diffuseColor.rgb*=1.0-0.38*clamp(nost,0.0,1.0);
+ diffuseColor.rgb*=1.0-0.26*clamp(nost,0.0,1.0);
 
  // --- 外陰部（恥丘・大陰唇・陰裂・陰核包皮・膣口）
  float vv=(0.78876-yy)*0.76-(zz-0.012)*0.65;
@@ -641,12 +654,18 @@ const SKIN_FRAG_BODY=`
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.44,0.29,0.25)),cleft*0.42);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.52,0.22,0.24)),intro*0.80);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.26,0.26)),hood*0.55);
- // 陰毛（恥丘の三角形・濃さと縮れ）
- float edgeN=vn(vec3(ax*210.0,vv*210.0,3.0))-0.5;
- float pubV=smoothstep(-0.036,-0.016,vv+0.014*edgeN)*(1.0-smoothstep(0.014,0.036,vv+0.014*edgeN));
- float pubTri=(1.0-smoothstep(0.020,0.038,ax+0.010*edgeN))*pubV;
+ // 陰毛（恥丘に沿った逆三角形・前面のみ・長さで伸びる）
+ float edgeN=vn(vec3(ax*190.0,vv*190.0,3.0))-0.5;
+ float grow=clamp(uHairG,0.0,1.0);
+ float vTop=-0.030-0.016*grow;                       /* 伸びると上へ広がる */
+ float vg=smoothstep(vTop,vTop+0.020,vv+0.010*edgeN)*(1.0-smoothstep(0.060,0.082,vv+0.010*edgeN));
+ float hv=clamp(vv/0.070,0.0,1.0);
+ float halfW=0.0405-0.0235*hv*hv+0.004*grow;         /* 上広・下細のVライン */
+ float pubTri=(1.0-smoothstep(halfW*0.70,halfW+0.008,ax+0.007*edgeN));
+ float frontOnly=smoothstep(0.001,0.012,zz);         /* 背面・会陰の後ろへ回り込ませない */
+ float dens=0.55+0.45*smoothstep(0.052,0.004,ax);    /* 中央ほど濃い */
  float curl=vn(vec3(ax*1500.0,vv*1500.0,4.0))*0.55+vn(vec3(ax*640.0,vv*640.0,9.0))*0.45;
- float pubM=clamp(pubTri*(0.90+0.16*curl)*uHairP,0.0,1.0);
+ float pubM=clamp(pubTri*vg*frontOnly*dens*(0.86+0.20*curl)*(0.80+0.35*grow)*uHairP,0.0,1.0);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.115,0.075,0.058)),pubM*0.95);
  poreH+=pubM*0.00035;
  // 股間の陰影
@@ -655,9 +674,9 @@ const SKIN_FRAG_BODY=`
  diffuseColor.rgb*=1.0-0.20*gs3(P,vec3(0.0,0.762,0.010),vec3(0.026,0.020,0.020));
 
  // --- 腋毛
- float ax0=gs3(P,vec3(sd*0.132,1.240,0.004),vec3(0.018,0.032,0.022));
+ float ax0=gs3(P,vec3(sd*0.132,1.240,0.004),vec3(0.018+0.004*uHairG,0.032+0.006*uHairG,0.022));
  float axStr=vn(vec3(ax*520.0,yy*260.0,5.0))*0.6+vn(vec3(ax*190.0,yy*95.0,2.0))*0.4;
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.17,0.11,0.085)),clamp(ax0*(0.45+0.85*axStr)*uHairA,0.0,1.0)*0.88);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.17,0.11,0.085)),clamp(ax0*(0.45+0.85*axStr)*(0.78+0.35*uHairG)*uHairA,0.0,1.0)*0.88);
 
  // --- 紅潮（毛細血管床の多い部位）
  float fl1=gs3(P,vec3(0.048,1.543,0.030),vec3(0.026,0.020,0.020))
@@ -698,7 +717,7 @@ const SKIN_FRAG_BODY=`
  // 産毛（腕・脚・頬のきわの光沢）
  float vel=(smoothstep(0.25,0.6,ax)*(1.0-smoothstep(1.30,1.42,yy))*step(0.80,yy)+smoothstep(0.030,0.055,ax)*step(1.46,yy)*step(yy,1.53));
  float velS=vn(vec3(ax*2600.0,yy*900.0,6.0));
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.86,0.72,0.62)),clamp(vel*velS,0.0,1.0)*0.10*uVellus);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.86,0.72,0.62)),clamp(vel*velS,0.0,1.0)*(0.09+0.04*uHairG)*uVellus);
 
  // --- うっすら赤いSSS
  float rim=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);
@@ -752,7 +771,7 @@ const SKIN_FRAG_BODY=`
 `;
 
 // ---- v0.6: 外皮キャリブレーション
-const SKIN_U={uFat:{value:0},uMus:{value:0},uTX:{value:1},uTZ:{value:1},uArm:{value:ARM_BASE*Math.PI/180},uFlush:{value:.35},uPale:{value:0},uVein:{value:.5},uPore:{value:1},uSSS:{value:1},uPallor:{value:0},uCyan:{value:0},uJaund:{value:0},uSweat:{value:0},uDry:{value:0},uRash:{value:0},uWound:{value:0},uBleed:{value:0},uLesion:{value:0},uHairP:{value:.85},uHairA:{value:.8},uVellus:{value:.7},uBrow:{value:1},uLash:{value:1},uWoundPos:{value:new THREE.Vector3(-0.315,0.965,0.005)}};
+const SKIN_U={uFat:{value:0},uMus:{value:0},uTX:{value:1},uTZ:{value:1},uBelly:{value:0},uHairG:{value:0},uArm:{value:ARM_BASE*Math.PI/180},uFlush:{value:.35},uPale:{value:0},uVein:{value:.5},uPore:{value:1},uSSS:{value:1},uPallor:{value:0},uCyan:{value:0},uJaund:{value:0},uSweat:{value:0},uDry:{value:0},uRash:{value:0},uWound:{value:0},uBleed:{value:0},uLesion:{value:0},uHairP:{value:.85},uHairA:{value:.8},uVellus:{value:.7},uBrow:{value:1},uLash:{value:1},uWoundPos:{value:new THREE.Vector3(-0.315,0.965,0.005)}};
 const CAL_DEF={s:1,x:0,y:0,z:0,tx:1,tz:1,arm:0};
 let CAL=Object.assign({},CAL_DEF);
 try{const q=JSON.parse(localStorage.getItem('corps.skin.cal.v1')||'null');if(q)for(const k in CAL_DEF)if(typeof q[k]==='number'&&isFinite(q[k]))CAL[k]=q[k]}catch(e){}
@@ -781,7 +800,7 @@ function makeSkinMat(){
   envMapIntensity:.55,vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1});
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,SKIN_U);
-  sh.vertexShader='uniform float uFat,uMus,uTX,uTZ,uArm;\nattribute float aArm;\nvarying vec3 vP;\nfloat awg(float x,float c,float w){float t=(x-c)/w;return exp(-t*t);}\n'+sh.vertexShader;
+  sh.vertexShader='uniform float uFat,uMus,uTX,uTZ,uArm,uBelly;\nattribute float aArm;\nvarying vec3 vP;\nfloat awg(float x,float c,float w){float t=(x-c)/w;return exp(-t*t);}\n'+sh.vertexShader;
   sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 { float yy=position.y,ax=abs(position.x),fr=smoothstep(-0.010,0.050,position.z);
   float mdel=awg(yy,1.335,0.050)*smoothstep(0.120,0.170,ax);
@@ -800,14 +819,21 @@ function makeSkinMat(){
   float fr=smoothstep(-0.010,0.050,P.z),bk=smoothstep(0.010,-0.050,P.z);
   float torso=smoothstep(0.80,0.90,yy)*(1.0-smoothstep(1.30,1.44,yy));
   float ff=uFat,mm=uMus,dx=0.0,dy=0.0,dz=0.0;
-  float ab=awg(yy,1.000,0.085)*fr*torso;                        /* 下腹部（前） */
-  dz+=0.055*ff*ab;dx+=side*0.016*ff*ab;
+  float core=1.0-smoothstep(0.150,0.215,ax);
+  float ab=awg(yy,1.015,0.085)*fr*(1.0-smoothstep(0.105,0.150,ax));
+  dz+=(0.050*ff-0.014+0.045*uBelly)*ab; dx+=side*0.014*ff*ab;   /* 下腹部（既定は軽く凹ませる） */
+  float ab2=awg(yy,0.930,0.075)*fr*(1.0-smoothstep(0.100,0.145,ax));
+  dz+=(0.034*ff-0.010+0.028*uBelly)*ab2;
   float fl=awg(yy,1.030,0.095)*torso*smoothstep(0.02,0.08,ax)*(1.0-smoothstep(0.115,0.160,ax));
   dx+=side*0.040*ff*fl;                                         /* 側腹・腰 */
-  float gl=awg(yy,0.945,0.075)*bk*(1.0-smoothstep(0.085,0.130,ax));
-  dz-=0.050*ff*gl;dy-=0.014*ff*gl;                              /* 臀部（後・下垂） */
+  float hip=awg(yy,0.905,0.080)*smoothstep(0.03,0.09,ax)*(1.0-smoothstep(0.150,0.205,ax));
+  dx+=side*0.034*ff*hip;                                        /* 骨盤の張り */
+  float gl=awg(yy,0.925,0.085)*bk*(1.0-smoothstep(0.095,0.145,ax));
+  dz-=0.062*ff*gl;dy-=0.016*ff*gl;                              /* 臀部（後・下垂） */
   float th=awg(yy,0.700,0.150)*smoothstep(0.045,0.110,ax);
-  dx+=side*0.030*ff*th;dz+=0.018*ff*th*fr;                      /* 大腿 */
+  dx+=side*0.036*ff*th;dz+=0.020*ff*th*fr;dz-=0.016*ff*th*bk;   /* 大腿 */
+  float cf=awg(yy,0.400,0.090)*smoothstep(0.030,0.075,ax);
+  dx+=side*0.014*ff*cf;dz+=0.009*ff*cf*fr;dz-=0.007*ff*cf*bk;   /* 下腿 */
   float br=awg(yy,1.205,0.055)*fr*smoothstep(0.015,0.050,ax)*(1.0-smoothstep(0.120,0.165,ax));
   dz+=0.045*ff*br;                                              /* 胸部 */
   float mdel=awg(yy,1.335,0.050)*smoothstep(0.120,0.170,ax);
@@ -819,9 +845,9 @@ function makeSkinMat(){
   vec3 t2=vec3(P.x+dx,P.y+dy,P.z+dz)+normalize(objectNormal)*(mb*0.022);
   t2.x-=side*0.014*mm*mcore;
   t2.z-=0.010*mm*mcore*fr;                                      /* 腹直筋・腹斜筋は引き締め */
-  float tz=smoothstep(0.84,0.94,yy)*(1.0-smoothstep(1.36,1.46,yy));
-  t2.x=mix(t2.x,t2.x*uTX,tz);
-  t2.z=mix(t2.z,(t2.z+0.020)*uTZ-0.020,tz);                     /* 胴体の厚み・幅の校正 */
+  float tz=smoothstep(0.300,0.400,yy)*(1.0-smoothstep(1.36,1.46,yy));
+  t2.x=mix(t2.x,t2.x*uTX,tz*core);
+  t2.z=mix(t2.z,(t2.z+0.020)*uTZ-0.020,tz*(1.0-smoothstep(0.190,0.240,ax))); /* 胴体・下半身の厚み・幅 */
   transformed=t2;
   /* v0.7: 肩関節を中心に腕を体側へ内転（ウエイトで滑らかにブレンド） */
   float aA=uArm*aArm;
@@ -898,6 +924,16 @@ function sculptSkin(g,refined){
    col[v*3]*=rr;col[v*3+1]*=gg;col[v*3+2]*=bb;
   }
  }
+ // v0.8: 顔の女性化（下顎の角を丸め、眉弓の張り出しを少し抑える）
+ {const CXF=-0.006;
+  for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1],z=a[i+2];
+   if(y<1.440||y>1.600||z<0.004)continue;
+   const axf=Math.abs(x-CXF);
+   const jw=1-0.055*sm(1.505,1.452,y);                    /* あご下の幅を最大5.5%細く */
+   a[i]=CXF+(x-CXF)*jw;
+   const bz=0.0013*Math.exp(-Math.pow((y-1.574)/0.009,2))*(1-sm(0.020,0.055,axf));  /* 眉弓を1.3mm控えめに */
+   a[i+2]-=bz;
+  }}
  if(!colAttr)g.setAttribute('color',new THREE.BufferAttribute(col,3));else colAttr.needsUpdate=true;
  g.computeVertexNormals();g.computeBoundingSphere();
 }
@@ -913,7 +949,8 @@ function applySkin(root,refined){
  const nm=new THREE.Mesh(g,mat);nm.frustumCulled=false;nm.name='HuBMAP_skin';
  const holder=new THREE.Group();holder.scale.setScalar(MSCALE*CAL.s);holder.add(nm);skinHold=holder;
  // 頭髪（v0.8）
- try{const hh=buildHair(g);if(hh){holder.add(hh);hairMesh=hh}}catch(e){console.warn('hair',e)}
+ hairSrc=g;
+ try{const hh=buildHair(g);if(hh){holder.add(hh);hairMesh=hh;hairDayBuilt=Math.floor(V8.hairDays/3)}}catch(e){console.warn('hair',e)}
  const zc=-.058*MSCALE;skinZc=zc;const skp=new THREE.Group();skp.position.set(CAL.x,CAL.y,zc+CAL.z);holder.position.set(0,0,-zc);skp.add(holder);
  scene.add(skp);skinPiv=skp;skinMat=mat;skinMesh=nm;ST.skin=1;ST_();
 }
@@ -974,7 +1011,7 @@ function gl3(dt){
  ctl.update();if(rt2<.03)return;rt2=0;
  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
  if(w!==lw||h!==lh){lw=w;lh=h;renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
- const f=clamp((M.fat.v-14.5)/20,-.5,1.8),mu=clamp((M.muscle.v-19)/5,-1.2,2),e=edema(),key=[f,mu,e].map(x=>x.toFixed(2)).join();
+ const f=clamp((M.fat.v-14.5)/11,-.6,2.4),mu=clamp((M.muscle.v-19)/3.2,-1.2,2.4),e=edema(),key=[f,mu,e].map(x=>x.toFixed(2)).join();
  if(!ST.atlas&&key!==gk){gk=key;DY.forEach(p=>{p.mesh.geometry.dispose();procG.remove(p.mesh)});DY=dyn(f,mu,e);DY.forEach(p=>procG.add(p.mesh))}
  AN.beat=Math.exp(-(((ph-.42)/.08)**2));AN.br=.5+.5*Math.sin(performance.now()/1000*6.2832*(13+8*BrainInterface.activity+3*BrainInterface.sympathetic)/60);
  const ir=clamp(d('infl')/3,0,1),cn=clamp((96-M.spo2.v)/10,0,1),fl=clamp(d('heart')*.12+d('infl')*.1+d('adrenaline')*.05,-.3,.5),
@@ -989,11 +1026,13 @@ function gl3(dt){
  if(glbG.visible){GM.forEach(m=>{const l=m.userData.l,v=!!LY[l];m.visible=v;if(!v)return;(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{x.opacity=l==='musc'?mA:1;x.depthWrite=x.opacity>=1;if(x.emissive){x.emissive.setRGB(1,.14,.1);x.emissiveIntensity=l==='organ'?ir*.6+(/heart|cardi/i.test(m.name)?hg:0):0}})});
   ANI.forEach(a=>a.p.scale.setScalar(a.k==='heart'?1+.1*AN.beat:1+.06*AN.br))}
  if(ST.atlas){for(let i=0;i<atlMeshes.length;i++){const m=atlMeshes[i];m.visible=!!SYSVIS[m.userData.system]}}
- if(skinPiv){skinPiv.visible=!!ST.skin&&skV;skinMat.opacity=skA;skinMat.transparent=skA<1;skinMat.depthWrite=skA>=1;skinMat.color.setRGB(SK[0]/255,SK[1]/255,SK[2]/255).convertSRGBToLinear();skinPiv.position.set(CAL.x,CAL.y,skinZc+CAL.z);SKIN_U.uFat.value=clamp(f,0,1.8)+.45*e;SKIN_U.uMus.value=clamp(mu,0,2);SKIN_U.uTX.value=CAL.tx;SKIN_U.uTZ.value=CAL.tz;SKIN_U.uArm.value=(ARM_BASE+CAL.arm)*Math.PI/180;applyV8(f,cn,fl);applyHeight();if(hairMesh){hairMesh.visible=!!V8.hair.head&&skV&&!ST.atlas&&!ST.int;hairMesh.material.opacity=skA<1?0.30:1.0;hairMesh.material.transparent=skA<1}}
+ if(skinPiv){skinPiv.visible=!!ST.skin&&skV;skinMat.opacity=skA;skinMat.transparent=skA<1;skinMat.depthWrite=skA>=1;skinMat.color.setRGB(SK[0]/255,SK[1]/255,SK[2]/255).convertSRGBToLinear();skinPiv.position.set(CAL.x,CAL.y,skinZc+CAL.z);SKIN_U.uFat.value=clamp(f,0,1.8)+.45*e;SKIN_U.uMus.value=clamp(mu,0,2);SKIN_U.uTX.value=CAL.tx;SKIN_U.uTZ.value=CAL.tz;SKIN_U.uArm.value=(ARM_BASE+CAL.arm)*Math.PI/180;applyV8(f,cn,fl);applyHeight();if(hairMesh){hairMesh.visible=!!V8.hair.head&&skV&&!ST.atlas&&!ST.int;hairMesh.material.opacity=skA<1?0.30:1.0;hairMesh.material.transparent=skA<1;
+  const hb=Math.floor(V8.hairDays/3);if(hb!==hairDayBuilt){rebuildHair()}}}
+ if(typeof V8!=='undefined'){const hg=document.getElementById('v_hairg');if(hg&&document.activeElement!==hg)hg.textContent=hairTxt()}
  renderer.render(scene,camera);
 }
 window.addEventListener('load',()=>{if(HAS3&&typeof THREE.GLTFLoader!=='undefined'&&typeof THREE.OrbitControls!=='undefined'){init3();loadSkin();boot()}else cw0.insertAdjacentText('afterbegin','Three.js を読み込めませんでした')});
-async function boot(){try{await loadAtlas()}catch(e){atlErr=(e&&e.message)||String(e);console.warn('Female Atlas fallback:',e);ST.txt[0]='Female Atlas 読込不可（'+atlErr+'）';prog('Female Atlas を読み込めませんでした → 従来モデルで表示',10);try{load3()}catch(_){ST.txt[0]='モデル読込不可 → 手続き型で代替';ST_()}}}
+async function boot(){try{const qp=new URLSearchParams(location.search);if(qp.get('atlas')==='0'){ST.txt[0]='外皮のみ（Atlas省略モード）';ST_();prog('外皮のみで起動',100);setTimeout(()=>{const b=document.getElementById('pbr');if(b)b.style.display='none'},800);return}await loadAtlas()}catch(e){atlErr=(e&&e.message)||String(e);console.warn('Female Atlas fallback:',e);ST.txt[0]='Female Atlas 読込不可（'+atlErr+'）';prog('Female Atlas を読み込めませんでした → 従来モデルで表示',10);try{load3()}catch(_){ST.txt[0]='モデル読込不可 → 手続き型で代替';ST_()}}}
 function edema(){return clamp(.3*Math.max(0,-d('kidney'))+.12*Math.max(0,d('cortisol')-1)+.15*Math.max(0,d('infl')-1)+.1*Math.max(0,d('bp')-1)+.35*Math.max(0,d('water'))+.1*Math.max(0,d('progesterone')),0,1)}
 function scoreNow(){let pen=0;['glucose','bp','spo2','infl','ox','atp','repair','cortisol','heart'].forEach(id=>{pen+=12*Math.pow(Math.min(1,Math.abs(d(id))/2),1.5)});S.score=Math.max(0,100-pen*.9-Math.max(0,M.aging.v-10)*.3);return S.score}
 function rec(){S.hist=S.hist||[];S.hist.push([M.glucose.v,wt(),bfp(),S.score,S.pace]);if(S.hist.length>900)S.hist.shift()}
@@ -1008,7 +1047,7 @@ S.wasCrit=fl.length>0;if(S.t%60===0)rec()}
 function trend(){const H=S.hist||[],k=H.length+':'+(H.length?H[H.length-1][3]:0);if(S.tk===k)return;S.tk=k;
 const R5=[['血糖',0,'var(--neg)'],['体重',1,'var(--ac)'],['体脂肪率',2,'var(--wn)'],['健康スコア',3,'var(--pos)'],['老化ペース',4,'var(--tx)']];
 document.getElementById('tr').innerHTML=R5.map((r,i)=>{const v=H.map(x=>x[r[1]]),lo=Math.min(...v),hi=Math.max(...v),sp=(hi-lo)||1,y0=i*38,pts=v.map((x,j)=>(58+j/Math.max(1,v.length-1)*258).toFixed(1)+','+(y0+31-(x-lo)/sp*24).toFixed(1)).join(' ');return `<text x='0' y='${y0+14}' font-size='9' fill='var(--mu)'>${r[0]}</text><text x='0' y='${y0+27}' font-size='9' fill='var(--tx)'>${v.length?v[v.length-1].toFixed(1):''}</text><polyline fill='none' stroke='${r[2]}' stroke-width='1.4' points='${pts}'/>`}).join('')}
-function hud(){const w=wt(),c=[['身長','158 cm'],['体重',w.toFixed(1)+' kg'],['BMI',(w/2.4964).toFixed(1)],['体脂肪率',bfp().toFixed(1)+'%'],['筋肉量',M.muscle.v.toFixed(1)+' kg'],['むくみ',Math.round(edema()*100)+'%']];
+function hud(){const w=wt(),c=[['身長',heightNow().toFixed(1)+' cm'],['体重',w.toFixed(1)+' kg'],['BMI',(w/2.4964).toFixed(1)],['体脂肪率',bfp().toFixed(1)+'%'],['筋肉量',M.muscle.v.toFixed(1)+' kg'],['むくみ',Math.round(edema()*100)+'%']];
 document.getElementById('hud').innerHTML=c.map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
 const cr=document.getElementById('crit'),st=S.status,on=st==='CRITICAL'||st==='ARREST';cr.style.display=on?'block':'none';if(on)cr.textContent=(st==='ARREST'?'生命維持が停止しました（リセットで再開）：':'生命維持の危機（Critical）：')+(S.flags||[]).join('、');
 BK.forEach(k=>{document.getElementById('v_'+k).textContent=BrainInterface[k].toFixed(2)});
@@ -1055,12 +1094,13 @@ ecg(dt);gl3(dt);vt+=dt;tt+=dt;if(vt>.1){vt=0;draw();hud()}
 if(tt>1){tt=0;if(document.querySelector("details").open)document.getElementById("tel").textContent=JSON.stringify(getBodyTelemetry(),null,1)}
 requestAnimationFrame(frame)}
 // ================= corps v0.8: 状態連動・頭髪・UI =================
-const V8={height:158,hair:{head:1,pub:1,ax:0.8,brow:1,lash:1,vellus:0.7},rash:0,bleedAmt:0,woundOn:0,bleedUntil:-1};
-try{const q=JSON.parse(localStorage.getItem('corps.v8.state')||'null');if(q&&typeof q==='object'){if(typeof q.height==='number')V8.height=q.height;if(q.hair)V8.hair=Object.assign(V8.hair,q.hair);if(typeof q.rash==='number')V8.rash=q.rash}}catch(e){}
-function v8save(){try{localStorage.setItem('corps.v8.state',JSON.stringify({height:V8.height,hair:V8.hair,rash:V8.rash}))}catch(e){}}
+const V8={height:158,belly:0,hairDays:0,hair:{head:1,pub:1,ax:0.8,brow:1,lash:1,vellus:0.7},rash:0,bleedAmt:0,woundOn:0,bleedUntil:-1};
+try{const q=JSON.parse(localStorage.getItem('corps.v8.state')||'null');if(q&&typeof q==='object'){if(typeof q.height==='number')V8.height=q.height;if(typeof q.belly==='number')V8.belly=q.belly;if(typeof q.hairDays==='number')V8.hairDays=q.hairDays;if(q.hair)V8.hair=Object.assign(V8.hair,q.hair);if(typeof q.rash==='number')V8.rash=q.rash}}catch(e){}
+function v8save(){try{localStorage.setItem('corps.v8.state',JSON.stringify({height:V8.height,belly:V8.belly,hairDays:V8.hairDays,hair:V8.hair,rash:V8.rash}))}catch(e){}}
 
 // ---- 頭髪（頭皮に沿ったボリュームシェル＋前髪・生え際の毛束）
-let hairMesh=null;
+let hairMesh=null,hairSrc=null,hairDayBuilt=-1;
+function rebuildHair(){if(!hairSrc||!hairMesh||!skinHold)return;try{const nh=buildHair(hairSrc);if(!nh)return;skinHold.remove(hairMesh);try{hairMesh.geometry.dispose();hairMesh.material.dispose()}catch(_){}hairMesh=nh;skinHold.add(nh);hairDayBuilt=Math.floor(V8.hairDays/3)}catch(e){console.warn('hair rebuild',e)}}
 function hairMaterial(){
  const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0x241812).convertSRGBToLinear(),roughness:.40,metalness:.02,
   sheen:.75,sheenColor:new THREE.Color(0x9a7452).convertSRGBToLinear(),sheenRoughness:.55,envMapIntensity:.62,
@@ -1081,6 +1121,7 @@ function hairMaterial(){
 function buildHair(g){
  // 実測した頭皮形状に沿って外側へオフセットしたボリュームシェル（前髪・襟足つきボブ）
  const A=g.attributes.position.array;
+ const HG=1+0.55*clamp(V8.hairDays/90,0,1); /* 毛の伸び（0〜90日で+55%） */
  let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
  for(let i=0;i<A.length;i+=3){const y=A[i+1];if(y>1.565&&y<1.615){const x=A[i],z=A[i+2];if(x<minx)minx=x;if(x>maxx)maxx=x;if(z<minz)minz=z;if(z>maxz)maxz=z}}
  if(minx>maxx)return null;
@@ -1150,7 +1191,7 @@ function buildHair(g){
    const row=[];
    for(let j=0;j<NAH;j++){
     const a=-Math.PI+2*Math.PI*j/NAH, front=Math.max(0,Math.cos(a));
-    const L=(0.050+0.016*(1-front))*(1-Math.pow(front,2.2));
+    const L=(0.050+0.016*(1-front))*(1-Math.pow(front,2.2))*HG;
     if(L<0.004){row.push(-1);continue}
     const ye=yEnd(a), y=ye-L*(m/NSW);
     const rad=Math.max(scalp(a,ye),0.02)+0.0050+0.0040*(1-Math.cos(a))/2-0.0020*(m/NSW);
@@ -1172,7 +1213,7 @@ function buildHair(g){
   for(let j=0;j<NAH;j++){
    const a=-Math.PI+2*Math.PI*j/NAH, isf=Math.max(0,Math.cos(a));
    if(isf<0.28){fr0.push(-1);fr1.push(-1);continue}
-   const ye=yEnd(a), y1=ye-0.004*isf, y2=ye-0.015*Math.pow(isf,1.4);
+   const ye=yEnd(a), y1=ye-0.004*isf, y2=ye-0.015*Math.pow(isf,1.4)*(1+0.4*(HG-1));
    const r1=Math.max(scalp(a,y1),0.02)+0.0038, r2=Math.max(scalp(a,y2),0.02)+0.0032;
    fr0.push(P.length/3);P.push(cx+r1*Math.sin(a),y1,cz+r1*Math.cos(a));
    fr1.push(P.length/3);P.push(cx+r2*Math.sin(a),y2,cz+r2*Math.cos(a));
@@ -1221,10 +1262,12 @@ function applyV8(f,cn,fl){
  SKIN_U.uHairP.value=V8.hair.pub;SKIN_U.uHairA.value=V8.hair.ax;
  SKIN_U.uBrow.value=V8.hair.brow;SKIN_U.uLash.value=V8.hair.lash;SKIN_U.uVellus.value=V8.hair.vellus;
  SKIN_U.uPore.value=1;SKIN_U.uSSS.value=clamp(.75+fl*.6,0,1.4);
+ SKIN_U.uBelly.value=clamp(V8.belly,-1,1);SKIN_U.uHairG.value=clamp(V8.hairDays/90,0,1);
 }
 // ---- 身長の動的反映（骨格・臓器・外皮を一体で）
+function heightNow(){const h=((480+S.t)%1440)/60;return V8.height+0.42*Math.cos((h-6)/24*Math.PI*2)+Math.min(0.9,V8.hairDays/365*0.35)}
 function applyHeight(){
- const sy=clamp(V8.height/158,0.85,1.25), sxz=1+0.28*(sy-1);
+ const sy=clamp(heightNow()/158,0.85,1.25), sxz=1+0.28*(sy-1);
  if(skinHold)skinHold.scale.set(MSCALE*CAL.s*sxz,MSCALE*CAL.s*sy,MSCALE*CAL.s*sxz);
  if(typeof atlG!=='undefined'&&atlG){atlG.scale.set(MSCALE*sxz*ATL.s,MSCALE*sy*ATL.s,MSCALE*sxz*ATL.s);atlG.position.set(ATL.x,ATL.y,ATL.z)}
  if(typeof procG!=='undefined'&&procG)procG.scale.set(sxz,sy,sxz);
@@ -1244,6 +1287,10 @@ function v8stop(){V8.bleedUntil=-1;L('止血処置：出血が止まり、造血
  const eh=$('h_head');if(eh){eh.checked=!!V8.hair.head;eh.onchange=()=>{V8.hair.head=eh.checked?1:0;v8save();try{applyV8()}catch(_){}}}
  const er=$('h_rash');if(er){er.value=V8.rash;const v=$('v_rash');if(v)v.textContent=(+V8.rash).toFixed(2);
   er.oninput=()=>{V8.rash=+er.value;if(v)v.textContent=(+er.value).toFixed(2);if(M.derm)M.derm.v=Math.max(20,M.derm.b-V8.rash*18);v8save();try{applyV8()}catch(_){}}}
+ const ebelly=$('h_belly');if(ebelly){ebelly.value=V8.belly;const v=$('v_belly');if(v)v.textContent=(+V8.belly).toFixed(2);
+  ebelly.oninput=()=>{V8.belly=+ebelly.value;if(v)v.textContent=(+V8.belly).toFixed(2);v8save();try{applyV8()}catch(_){}}}
+ const ehg=$('v_hairg');if(ehg)ehg.textContent=hairTxt();
+ const etr=$('h_trim');if(etr)etr.onclick=()=>{V8.hairDays=0.2;v8save();try{rebuildHair();applyV8()}catch(_){}if(ehg)ehg.textContent=hairTxt();L('ムダ毛を整えました：陰毛・腋毛・産毛・頭髪を短く処理','p')};
  const eb=$('bl_bleed');if(eb)eb.onclick=()=>{v8bleed();};
  const es=$('bl_stop');if(es)es.onclick=()=>{v8stop();};
 })();

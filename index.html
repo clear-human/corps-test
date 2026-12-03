@@ -956,6 +956,8 @@ function makeSkinMat(){
    t2.x*=1.0+0.085*mu*shd;
    float pect=awg(yy,1.195,0.060)*fr*(1.0-smoothstep(0.095,0.150,ax));
    t2.z+=0.014*mu*pect; t2.z-=0.020*mu*br;
+   float brm=awg(yy,1.200,0.055)*fr*(1.0-smoothstep(0.020,0.080,ax))*(1.0-smoothstep(0.130,0.170,ax));
+   t2.z-=0.030*mu*brm;                          /* 乳房のふくらみを平坦化 */
    float wais=awg(yy,1.055,0.075)*fr*(1.0-smoothstep(0.085,0.140,ax));
    t2.x*=1.0-0.030*mu*wais;
    t2.x-=side*(0.034*ff*hip)*0.55*mu; t2.z+=0.062*ff*gl*0.50*mu; t2.y+=0.016*ff*gl*0.50*mu;

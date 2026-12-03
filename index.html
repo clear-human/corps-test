@@ -952,6 +952,7 @@ function applySkin(root,refined){
  // 頭髪（v0.8）
  hairSrc=g;
  dbg('hair start');
+ try{if(NOHAIR){hairDayBuilt=Math.floor(V8.hairDays/3);dbg('hair skipped');return}}catch(_){}
  try{const hh=buildHair(g);if(hh){holder.add(hh);hairMesh=hh;hairDayBuilt=Math.floor(V8.hairDays/3);dbg('hair done')}}catch(e){console.warn('hair',e);dbg('hair ERR '+(e&&e.message))}
  const zc=-.058*MSCALE;skinZc=zc;const skp=new THREE.Group();skp.position.set(CAL.x,CAL.y,zc+CAL.z);holder.position.set(0,0,-zc);skp.add(holder);
  scene.add(skp);skinPiv=skp;skinMat=mat;skinMesh=nm;ST.skin=1;ST_();
@@ -1010,6 +1011,7 @@ function pickPart(ev){
 }
 let tpx=0,tpy=0;
 function gl3(dt){
+ if(NOWEBGL)return;
  rt2+=dt;if(!HAS3||!renderer||cw0.style.display==='none')return;
  if(CAM.k>0&&CAM.g){const q=CAM.g,tv=new THREE.Vector3(q[0],q[1],q[2]);ctl.target.lerp(tv,.2);camera.position.lerp(tv.clone().add(new THREE.Vector3(Math.sin(q[4])*q[3],.1*q[3],Math.cos(q[4])*q[3])),.2);CAM.k--}
  ctl.update();if(rt2<.03)return;rt2=0;
@@ -1092,6 +1094,9 @@ if(S.logDirty){S.logDirty=false;document.getElementById("log").innerHTML=S.log.m
 ["sympathetic","parasympathetic","crh"].forEach(k=>document.getElementById("v_"+k).textContent=BrainInterface[k].toFixed(2));
 syncB()}
 let last=performance.now(),acc=0,vt=0,tt=0;
+const QS=(function(){try{return new URLSearchParams(location.search)}catch(e){return {get(){return null}}}})();
+const NOHAIR=(QS.get('nohair')||'')!=='';
+const NOWEBGL=(QS.get('nowebgl')||'')!=='';
 const DBG=(function(){try{return (new URLSearchParams(location.search).get('dbg')||'')!==''}catch(e){return false}})();
 function dbg(m){if(DBG){try{document.title='corps['+m+']';localStorage.setItem('corpsdbg',m)}catch(e){}}}
 const STILL=(function(){try{return (new URLSearchParams(location.search).get('still')||'')!==''}catch(e){return false}})();let SFR=0;

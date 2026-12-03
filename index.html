@@ -953,18 +953,18 @@ function makeSkinMat(){
   /* v0.9: 男性プロポーション（肩幅・胸郭・骨盤・顎・喉頭） */
   { float mu=uMale;
    float shd=awg(yy,1.318,0.055)*smoothstep(0.095,0.165,ax);
-   t2.x*=1.0+0.085*mu*shd;
+   t2.x*=1.0+0.140*mu*shd;
    float pect=awg(yy,1.195,0.060)*fr*(1.0-smoothstep(0.095,0.150,ax));
-   t2.z+=0.014*mu*pect; t2.z-=0.020*mu*br;
+   t2.z+=0.020*mu*pect; t2.z-=0.020*mu*br;
    float brm=awg(yy,1.200,0.060)*fr*(1.0-smoothstep(0.095,0.155,ax));
-   t2.z-=0.055*mu*brm;                          /* 乳房のふくらみを平坦化 */
+   t2.z-=0.085*mu*brm;                          /* 乳房のふくらみを平坦化 */
    float wais=awg(yy,1.055,0.075)*fr*(1.0-smoothstep(0.085,0.140,ax));
-   t2.x*=1.0-0.030*mu*wais;
-   t2.x-=side*(0.034*ff*hip)*0.55*mu; t2.z+=0.062*ff*gl*0.50*mu; t2.y+=0.016*ff*gl*0.50*mu;
+   t2.x*=1.0-0.050*mu*wais;
+   t2.x-=side*(0.034*ff*hip)*0.85*mu; t2.z+=0.062*ff*gl*0.80*mu; t2.y+=0.016*ff*gl*0.80*mu;
    float nk=smoothstep(1.415,1.475,yy)*(1.0-smoothstep(1.535,1.575,yy));
-   t2.x*=1.0+0.11*mu*nk; t2.z*=1.0+0.06*mu*nk;
+   t2.x*=1.0+0.14*mu*nk; t2.z*=1.0+0.08*mu*nk;
    float jw2=awg(yy,1.486,0.030)*(1.0-smoothstep(0.048,0.082,ax));
-   t2.x*=1.0+0.055*mu*jw2;
+   t2.x*=1.0+0.075*mu*jw2;
    t2.z+=0.0032*mu*awg(yy,1.4925,0.010)*(1.0-smoothstep(0.008,0.020,ax));
    t2.z+=0.0030*mu*awg(yy,1.470,0.020)*fr*(1.0-smoothstep(0.030,0.060,ax));
    t2.z-=0.0045*mu*awg(yy,0.772,0.026)*(1.0-smoothstep(0.020,0.042,ax))*fr; }

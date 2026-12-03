@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>hair-test boot</title></head>
+<body style="margin:0;background:#111;color:#eee;font:14px monospace"><p id="o">loading…</p>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/meshopt_decoder.js"></script>
+<script>
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const V8={hairDays:0};
+function hairMaterial(){return new THREE.MeshBasicMaterial({color:0x553322,side:THREE.DoubleSide});}
+function buildHair(g){
+ // 実測した頭皮形状に沿って外側へオフセットしたボリュームシェル（前髪・襟足つきボブ）
+ const A=g.attributes.position.array;
+ const HG=1+0.55*clamp(V8.hairDays/90,0,1); /* 毛の伸び（0〜90日で+55%） */
+ let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+ for(let i=0;i<A.length;i+=3){const y=A[i+1];if(y>1.565&&y<1.615){const x=A[i],z=A[i+2];if(x<minx)minx=x;if(x>maxx)maxx=x;if(z<minz)minz=z;if(z>maxz)maxz=z}}
+ if(minx>maxx)return null;
+ const cx=(minx+maxx)/2, cz=(minz+maxz)/2;
+ // --- 頭皮の最大半径マップ（角度×高さ）
+ const NA=96,NR=120,Y0=1.455,Y1=1.672;
+ const RAD=new Float32Array(NA*NR);
+ for(let i=0;i<A.length;i+=3){
+  const y=A[i+1];if(y<Y0||y>Y1)continue;
+  const x=A[i]-cx,z=A[i+2]-cz,r=Math.hypot(x,z);if(r<0.01)continue;
+  const ai=Math.floor((Math.atan2(x,z)+Math.PI)/(2*Math.PI)*NA)%NA;
+  let yi=Math.floor((y-Y0)/(Y1-Y0)*(NR-1));yi=Math.max(0,Math.min(NR-1,yi));
+  const k=yi*NA+ai;if(r>RAD[k])RAD[k]=r;
+ }
+ const RAD2=new Float32Array(NA*NR);
+ for(let yi=0;yi<NR;yi++)for(let ai=0;ai<NA;ai++){
+  let m=0;
+  for(let dy=-1;dy<=1;dy++){const yj=Math.max(0,Math.min(NR-1,yi+dy));for(let da=-2;da<=2;da++){const v=RAD[yj*NA+((ai+da+NA)%NA)];if(v>m)m=v}}
+  RAD2[yi*NA+ai]=m;
+ }
+ // 頭頂部の空きビンは下の段から引き継ぐ（シェルが筒状に開かないように）
+ for(let ai=0;ai<NA;ai++){let last=RAD2[ai];for(let yi=1;yi<NR;yi++){const k=yi*NA+ai;if(RAD2[k]<0.008)RAD2[k]=last;else last=RAD2[k]}}
+ const scalp=(a,y)=>{
+  let af=((a+Math.PI)/(2*Math.PI)*NA)%NA;if(af<0)af+=NA;
+  const a0=Math.floor(af)%NA,a1=(a0+1)%NA,fa=af-Math.floor(af);
+  let yf=(y-Y0)/(Y1-Y0)*(NR-1);yf=Math.max(0,Math.min(NR-1.001,yf));
+  const y0=Math.floor(yf),y1=Math.min(NR-1,y0+1),fy=yf-y0;
+  const v=(yi,ai)=>RAD2[yi*NA+ai];
+  return (v(y0,a0)*(1-fa)+v(y0,a1)*fa)*(1-fy)+(v(y1,a0)*(1-fa)+v(y1,a1)*fa)*fy;
+ };
+ const LINE=[[0,1.592],[30,1.586],[55,1.566],[80,1.540],[105,1.522],[140,1.510],[180,1.506]];
+ const yEnd=a=>{const d=Math.abs(a)*180/Math.PI;
+  for(let i=1;i<LINE.length;i++){if(d<=LINE[i][0]){const p=LINE[i-1],q=LINE[i],t=(d-p[0])/(q[0]-p[0]);return p[1]+(q[1]-p[1])*t}}
+  return LINE[LINE.length-1][1]};
+ const TOPY=1.6655,NAH=140,NRING=20;
+ const P=[],IDX=[],rings=[];
+ for(let k=0;k<=NRING;k++){
+  const u=Math.pow(k/NRING,0.90),ring=[];
+  for(let j=0;j<NAH;j++){
+   const a=-Math.PI+2*Math.PI*j/NAH, ye=yEnd(a), y=ye+(TOPY-ye)*u, back=(1-Math.cos(a))/2;
+   const base=Math.max(scalp(a,y),0.008);
+   const puff=0.0050+0.0040*back+0.0080*Math.pow(u,1.3)+0.0011*Math.sin(a*9.0+y*40.0)+0.0006*Math.sin(a*21.0+1.3);
+   const r=base+puff;
+   ring.push(P.length/3);P.push(cx+r*Math.sin(a),y,cz+r*Math.cos(a));
+  }
+  rings.push(ring);
+ }
+ for(let k=0;k<NRING;k++)for(let j=0;j<NAH;j++){
+  const j2=(j+1)%NAH,a=rings[k][j],b=rings[k][j2],c=rings[k+1][j2],d=rings[k+1][j];
+  IDX.push(a,b,c,a,c,d);
+ }
+ // 頭頂のキャップ（最後のリングを縮めながら丸く閉じる）
+ {const CAP=[[0.86,0.0040],[0.62,0.0070],[0.34,0.0092]];let prev=rings[NRING];
+  for(const [f,dy] of CAP){
+   const rr=[];
+   for(let j=0;j<NAH;j++){const i0=rings[NRING][j];const x=P[i0*3]-cx,z=P[i0*3+2]-cz;const y=TOPY+dy;
+    rr.push(P.length/3);P.push(cx+x*f,y,cz+z*f)}
+   for(let j=0;j<NAH;j++){const j2=(j+1)%NAH;IDX.push(prev[j],prev[j2],rr[j2],prev[j],rr[j2],rr[j])}
+   prev=rr;
+  }
+  const pole=P.length/3;P.push(cx,TOPY+0.0108,cz);
+  for(let j=0;j<NAH;j++){const j2=(j+1)%NAH;IDX.push(prev[j],prev[j2],pole)}
+ }
+ // 生え際から下へ垂れる毛（ボブの長さ）：横は顎まで、後ろは襟足まで
+ {const NSW=5,sk=[];
+  for(let m=1;m<=NSW;m++){
+   const row=[];
+   for(let j=0;j<NAH;j++){
+    const a=-Math.PI+2*Math.PI*j/NAH, front=Math.max(0,Math.cos(a));
+    const L=(0.050+0.016*(1-front))*(1-Math.pow(front,2.2))*HG;
+    if(L<0.004){row.push(-1);continue}
+    const ye=yEnd(a), y=ye-L*(m/NSW);
+    const rad=Math.max(scalp(a,ye),0.02)+0.0050+0.0040*(1-Math.cos(a))/2-0.0020*(m/NSW);
+    row.push(P.length/3);P.push(cx+rad*Math.sin(a),y,cz+rad*Math.cos(a));
+   }
+   sk.push(row);
+  }
+  for(let j=0;j<NAH;j++){
+   const j2=(j+1)%NAH;
+   for(let m=0;m<NSW;m++){
+    const p0=m===0?rings[0][j]:sk[m-1][j], p1=m===0?rings[0][j2]:sk[m-1][j2], q0=sk[m][j], q1=sk[m][j2];
+    if(p0<0||p1<0||q0<0||q1<0)continue;
+    IDX.push(p0,p1,q1,p0,q1,q0);
+   }
+  }
+ }
+ // 前髪：生え際から額へ自然に垂れる房
+ {const fr0=[],fr1=[];
+  for(let j=0;j<NAH;j++){
+   const a=-Math.PI+2*Math.PI*j/NAH, isf=Math.max(0,Math.cos(a));
+   if(isf<0.28){fr0.push(-1);fr1.push(-1);continue}
+   const ye=yEnd(a), y1=ye-0.004*isf, y2=ye-0.015*Math.pow(isf,1.4)*(1+0.4*(HG-1));
+   const r1=Math.max(scalp(a,y1),0.02)+0.0038, r2=Math.max(scalp(a,y2),0.02)+0.0032;
+   fr0.push(P.length/3);P.push(cx+r1*Math.sin(a),y1,cz+r1*Math.cos(a));
+   fr1.push(P.length/3);P.push(cx+r2*Math.sin(a),y2,cz+r2*Math.cos(a));
+  }
+  for(let j=0;j<NAH;j++){
+   const j2=(j+1)%NAH;
+   if(fr0[j]<0||fr0[j2]<0||fr1[j]<0||fr1[j2]<0)continue;
+   IDX.push(rings[0][j],rings[0][j2],fr0[j2],rings[0][j],fr0[j2],fr0[j]);
+   IDX.push(fr0[j],fr0[j2],fr1[j2],fr0[j],fr1[j2],fr1[j]);
+  }
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));
+ geo.setIndex(IDX);
+ geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,hairMaterial());
+ m.frustumCulled=false;m.name='hair';m.renderOrder=2;
+ return m;
+}
+const out=document.getElementById('o');
+const say=m=>{out.textContent=m;document.title='hair['+m+']';};
+say('boot');
+const L3=new THREE.GLTFLoader();L3.setMeshoptDecoder(MeshoptDecoder);
+fetch('female-skin-refined.glb.gz?v=8').then(r=>r.arrayBuffer()).then(async buf=>{
+ say('downloaded '+buf.byteLength);
+ const sig=new Uint8Array(buf,0,2);
+ if(sig[0]===0x1f&&sig[1]===0x8b)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ say('gunzipped '+buf.byteLength);
+ L3.parse(buf,'',g=>{
+  let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});
+  say('parsed verts '+(m.geometry.attributes.position.count));
+  try{
+   const t0=performance.now();
+   const h=buildHair(m.geometry);
+   const dt=Math.round(performance.now()-t0);
+   say(h?('hair ok v='+h.geometry.attributes.position.count+' tris='+h.geometry.index.count/3+' '+dt+'ms'):('hair null '+dt+'ms'));
+  }catch(e){say('hair ERR '+e.message)}
+ },e=>say('parse err '+e));
+}).catch(e=>say('fetch err '+e));
+</script></body></html>

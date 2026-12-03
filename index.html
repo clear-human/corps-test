@@ -1136,12 +1136,11 @@ function hairMaterial(){
 }
 function buildHair(g){
  const A=g.attributes.position.array;
- let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
- for(let i=0;i<A.length;i+=3){const y=A[i+1];if(y>1.560&&y<1.620){const x=A[i],z=A[i+2];if(x<minx)minx=x;if(x>maxx)maxx=x;if(z<minz)minz=z;if(z>maxz)maxz=z}}
- if(minx>maxx)return null;
- const cx=(minx+maxx)/2, cz=(minz+maxz)/2;
- const YC=1.583,RY=0.084,RX=0.092,RXB=0.104;  // 実測の頭部外形＋外側オフセット
- const TOPY=1.6665,NA=96,NR=18;
+ let cx=0,cz=0,cnt=0;
+ for(let i=0;i<A.length;i+=3){const y=A[i+1];if(y>1.50&&y<1.66){cx+=A[i];cz+=A[i+2];cnt++}}
+ if(cnt<50)return null;
+ cx/=cnt;cz/=cnt;
+ const YC=1.583,RY=0.084,RX=0.085,RXB=0.098,TOPY=1.6655,NA=72,NR=15;
  const HG=1+0.55*clamp(V8.hairDays/90,0,1);
  const yEnd=a=>1.597-0.088*(1-Math.cos(a))/2;   // a=0:前（生え際） a=π:後ろ（襟足）
  const R=a=>1.0/Math.sqrt(Math.pow(Math.sin(a)/RX,2.0)+Math.pow(Math.cos(a)/RXB,2.0));

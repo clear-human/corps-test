@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>WebGL test</title></head>
+<body style="margin:0;background:#111">
+<canvas id="c" width="600" height="400"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+r.setClearColor(0x223344);const s=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(45,1.5,0.1,100);cam.position.set(2,2,3);cam.lookAt(0,0,0);
+s.add(new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xff8844})));
+s.add(new THREE.DirectionalLight(0xffffff,1.2).position.set(2,3,2)) ;
+const l=new THREE.DirectionalLight(0xffffff,1);l.position.set(2,3,4);s.add(l);s.add(new THREE.AmbientLight(0x666666));
+r.render(s,cam);document.title='rendered';
+</script></body></html>

@@ -1192,7 +1192,7 @@ document.querySelectorAll('#cm button').forEach(b=>{b.onclick=()=>{const p=CP[+b
 xr.onclick=()=>{const on=!(LY.organ||LY.repro);LY.organ=on?1:0;LY.repro=on?1:0;['organ','repro'].forEach(k=>{(GRPMAP[k]||[]).forEach(s=>SYSVIS[s]=on?1:0);const e=document.querySelector("#ly input[data-l='"+k+"']");if(e)e.checked=on});document.querySelectorAll('#sylist input[data-s]').forEach(x=>{if(GRPMAP.organ.indexOf(x.dataset.s)>=0||GRPMAP.repro.indexOf(x.dataset.s)>=0)x.checked=on});const e2=document.getElementById('skm');if(on&&e2.value==='off')e2.value='auto';xr.textContent=on?'透視モード：オン（内臓・生殖器を表示中）':'透視モード：オフ（臓器を見る）';xr.classList.toggle('on',on)};
 function reset2(){reset();S.dead=false;S.critMin=0;S.wasCrit=false;S.status='STABLE';S.hist=[];S.tk='';gk=''}
 document.getElementById('rst').onclick=reset2;
-const CQ=[[0,80,0,300,.3],[0,149,3,75,0],[0,118,3,130,0],[0,98,3,130,0],[27,75,2,90,.3]];
+const CQ=[[0,80,0,300,.3],[0,149,3,122,0],[0,118,3,130,0],[0,98,3,130,0],[27,75,2,90,.3]];
 document.querySelectorAll('#cm button').forEach(b=>{b.onclick=()=>{CAM.g=CQ[+b.dataset.c];CAM.k=40}});document.getElementById('rv').onclick=()=>{CAM.g=CQ[0];CAM.k=40};
 // ---- 描画
 function draw(){
@@ -1363,8 +1363,8 @@ function medRefresh(){
 let hairMesh=null,hairSrc=null,hairDayBuilt=-1;
 function rebuildHair(){if(!hairSrc||!hairMesh||!skinHold)return;try{const nh=buildHair(hairSrc);if(!nh)return;skinHold.remove(hairMesh);try{hairMesh.geometry.dispose();hairMesh.material.dispose()}catch(_){}hairMesh=nh;skinHold.add(nh);hairDayBuilt=Math.floor(V8.hairDays/3)}catch(e){console.warn('hair rebuild',e)}}
 function hairMaterial(){
- const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0x241812).convertSRGBToLinear(),roughness:.40,metalness:.02,
-  sheen:.75,sheenColor:new THREE.Color(0x9a7452).convertSRGBToLinear(),sheenRoughness:.55,envMapIntensity:.62,
+ const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0x261a13).convertSRGBToLinear(),roughness:.52,metalness:.02,
+  sheen:.42,sheenColor:new THREE.Color(0x8a6a4a).convertSRGBToLinear(),sheenRoughness:.72,envMapIntensity:.34,
   side:THREE.DoubleSide,transparent:true,opacity:1});
  m.onBeforeCompile=sh=>{
   sh.vertexShader='varying vec3 vHP;\n'+sh.vertexShader;
@@ -1375,7 +1375,7 @@ function hairMaterial(){
   float hsB=vn3(vHP*vec3(240.0,28.0,240.0));
   diffuseColor.rgb*=0.66+0.62*hsA+0.16*hsB;
   float shn=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.4);
-  diffuseColor.rgb+=vec3(0.075,0.055,0.035)*shn;`);
+  diffuseColor.rgb+=vec3(0.045,0.032,0.020)*shn;`);
  };
  return m;
 }
@@ -1392,9 +1392,9 @@ function buildHair(g){
  /* 生え際：前は額を残して高く、もみあげはあご付近、襟足は首筋まで。女性は右分けの前髪が額に流れる */
  const yEnd=a=>{const c=Math.cos(a),sd=1-Math.abs(c),bk=Math.max(0,-c);
   if(male)return 1.615-0.034*sd-0.058*bk;
-  let y=1.629-0.126*sd-0.168*bk;
-  const w=Math.max(0,1-Math.abs(a-0.60)/0.86);
-  y-=0.040*Math.pow(w,1.35)*(0.45+0.55*Math.max(0,c));
+  let y=1.631-0.126*sd-0.168*bk;
+  const w=Math.max(0,1-Math.abs(a-0.78)/0.74);
+  y-=0.020*Math.pow(w,1.30)*(0.40+0.60*Math.max(0,c));
   y+=0.009*Math.exp(-Math.pow((a+0.42)/0.16,2.0));   /* 分け目 */
   y+=0.0018*Math.sin(a*13.0);                        /* 生え際のゆらぎ */
   return y;};

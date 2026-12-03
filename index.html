@@ -1277,11 +1277,11 @@ function applySexShape(){
    X*=1-0.040*mss(0.985,1.020,y)*(1-mss(1.085,1.125,y));                       /* ウエスト */
    X*=1-0.060*mss(0.835,0.880,y)*(1-mss(0.940,0.990,y));                       /* 骨盤を細く */
    Z+=0.010*mgs(y,0.935,0.055)*(1-mss(0.100,0.165,ax))*mss(-0.020,-0.060,z);   /* 臀部を控えめに */
-   if(z>-0.020){                                                               /* 胸部：乳房を男性の胸郭面まで */
+   if(z>-0.020&&y>1.02&&y<1.37){                                               /* 胸部：乳房を男性の胸郭面まで */
     const zs=0.0575+0.19*(1.19-y)-7.0*Math.pow(Math.max(0,y-1.245),2);
     const tgt=zs-0.30*ax*ax+0.0055*mgs(y,1.180,0.030)*mgs(ax,0.072,0.048);
     const d=Z-tgt,eps=0.006;
-    Z-=(0.5*(d+Math.sqrt(d*d+eps*eps))-0.5*eps)*mss(-0.020,0.010,z);
+    Z-=(0.5*(d+Math.sqrt(d*d+eps*eps))-0.5*eps)*mss(-0.020,0.010,z)*mss(1.02,1.07,y)*(1-mss(1.31,1.37,y));
    }
    const nk=mss(1.415,1.475,y)*(1-mss(1.535,1.575,y));                          /* 首を太く */
    X*=1+0.14*nk;Z*=1+0.08*nk;
@@ -1561,6 +1561,7 @@ setGender(MED.gender,true);medRefresh();
  if(q.get('sex')==='female'&&maleNow())setGender('female',true);
  if(q.get('cam')==='face'){CAM.g=CQ[1].slice();CAM.k=60}
  if(q.get('cam')==='full'){CAM.g=CQ[0].slice();CAM.k=60}
+ if(q.get('camy')){const cy=parseFloat(q.get('camy'))||0,cd=parseFloat(q.get('camd'))||120;CAM.g=[0,cy,3,cd,0];CAM.k=80}
  if(q.get('fs')==='1'){const v=document.getElementById('vw');if(v)v.classList.add('fs')}
 }catch(_){}})();
 BrainInterface.reset();L("corps v0.9 起動："+(maleNow()?'男性':'女性')+"ベースライン（08:00・周期5日目）—医療実験パネルで視力・臓器・ホルモンを操作","p");draw();requestAnimationFrame(frame);

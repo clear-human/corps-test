@@ -313,7 +313,7 @@ const L3=new THREE.GLTFLoader();L3.setMeshoptDecoder(MeshoptDecoder);
 fetch('female-skin-refined.glb.gz?v=8').then(r=>r.arrayBuffer()).then(async buf=>{
  const sig=new Uint8Array(buf,0,2);
  if(sig[0]===0x1f&&sig[1]===0x8b)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
- L3.parse(buf,'',g=>{
+ L3.parse(buf,'',g=>{try{
   let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o});
   const geo=me.geometry;
   say('parsed '+geo.attributes.position.count);
@@ -335,6 +335,8 @@ fetch('female-skin-refined.glb.gz?v=8').then(r=>r.arrayBuffer()).then(async buf=
   const t0=performance.now();
   renderer.render(scene,cam);
   say('rendered '+(Math.round(performance.now()-t0))+'ms');
+ }catch(e){say('ERR '+e.message+' @'+(e.stack||'').split('
+')[1])}
  },e=>say('parse err '+e));
 }).catch(e=>say('fetch err '+e));
 </script></body></html>

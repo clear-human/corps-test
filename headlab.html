@@ -335,8 +335,7 @@ fetch('female-skin-refined.glb.gz?v=8').then(r=>r.arrayBuffer()).then(async buf=
   const t0=performance.now();
   renderer.render(scene,cam);
   say('rendered '+(Math.round(performance.now()-t0))+'ms');
- }catch(e){say('ERR '+e.message+' @'+(e.stack||'').split('
-')[1])}
+ }catch(e){say('ERR '+e.message+' @'+((e.stack||'').split(String.fromCharCode(10))[1]||''))}
  },e=>say('parse err '+e));
 }).catch(e=>say('fetch err '+e));
 </script></body></html>

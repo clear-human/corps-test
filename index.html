@@ -1316,7 +1316,7 @@ function smoothChest(iters,lam){
  const mask=new Float32Array(V);
  for(let v=0,i=0;i<a.length;i+=3,v++){
   const x=a[i],y=a[i+1],z=a[i+2],ax=Math.abs(x);
-  mask[v]=mss(0.010,0.040,z)*(1-mss(0.125,0.160,ax))*mss(1.04,1.07,y)*(1-mss(1.27,1.31,y));
+  mask[v]=mss(0.010,0.040,z)*(1-mss(0.125,0.160,ax))*mss(1.04,1.07,y)*(1-mss(1.30,1.35,y));
  }
  const sum=new Float32Array(a.length);
  for(let it=0;it<iters;it++){
@@ -1338,24 +1338,24 @@ function buildMaleOrgans(){
  const grp=new THREE.Group();grp.name='maleOrgans';
  const mat=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0xd9ab92).convertSRGBToLinear(),roughness:.52,metalness:0,clearcoat:.2,clearcoatRoughness:.5,sheen:.3,sheenColor:new THREE.Color(0xffd3c0).convertSRGBToLinear(),envMapIntensity:.5,side:THREE.DoubleSide});
  const y0=0.7600, zs=skinFrontZAt(y0,0.014);       /* 恥骨結合の高さの皮膚前面に合わせる */
- const root=new THREE.Vector3(0,y0,zs-0.0130);     /* 根部は皮下に埋める */
- const dir=new THREE.Vector3(0,-0.62,0.785).normalize();
- const len=0.068;
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.0168,0.0192,len,18,1,false),mat);
+ const root=new THREE.Vector3(0,y0,zs-0.0140);     /* 根部は皮下に埋める */
+ const dir=new THREE.Vector3(0,-0.66,0.750).normalize();
+ const len=0.076;
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.0152,0.0186,len,18,1,false),mat);
  shaft.position.copy(root.clone().add(dir.clone().multiplyScalar(len/2)));
  shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
  grp.add(shaft);
- const glans=new THREE.Mesh(new THREE.SphereGeometry(0.0205,20,16),mat);
- glans.scale.set(1,0.90,1.06);
- glans.position.copy(root.clone().add(dir.clone().multiplyScalar(len+0.003)));
+ const glans=new THREE.Mesh(new THREE.SphereGeometry(0.0180,20,16),mat);
+ glans.scale.set(1,0.86,1.25);
+ glans.position.copy(root.clone().add(dir.clone().multiplyScalar(len+0.004)));
  grp.add(glans);
  const base=new THREE.Mesh(new THREE.SphereGeometry(0.030,20,16),mat);
- base.scale.set(1.0,0.74,0.62);
- base.position.set(0,y0-0.0035,zs+0.0015);         /* 付け根を恥丘に溶け込ませる */
+ base.scale.set(1.0,0.72,0.58);
+ base.position.set(0,y0-0.0045,zs+0.0012);         /* 付け根を恥丘に溶け込ませる */
  grp.add(base);
- const scr=new THREE.Mesh(new THREE.SphereGeometry(0.0300,22,16),mat);
- scr.scale.set(1.06,1.02,0.92);
- scr.position.set(0,y0-0.0365,zs+0.0085);          /* 陰嚢は根部の下に接して垂れる */
+ const scr=new THREE.Mesh(new THREE.SphereGeometry(0.0295,22,16),mat);
+ scr.scale.set(1.16,0.92,0.82);
+ scr.position.set(0,y0-0.0395,zs+0.0105);          /* 陰嚢は根部の下に接して垂れる */
  grp.add(scr);
  grp.visible=maleNow();
  return grp;

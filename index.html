@@ -1345,17 +1345,17 @@ function buildMaleOrgans(){
  shaft.position.copy(root.clone().add(dir.clone().multiplyScalar(len/2)));
  shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
  grp.add(shaft);
- const glans=new THREE.Mesh(new THREE.SphereGeometry(0.0180,20,16),mat);
- glans.scale.set(1,0.86,1.25);
+ const glans=new THREE.Mesh(new THREE.SphereGeometry(0.0178,20,16),mat);
+ glans.scale.set(1,0.84,1.18);
  glans.position.copy(root.clone().add(dir.clone().multiplyScalar(len+0.004)));
  grp.add(glans);
- const base=new THREE.Mesh(new THREE.SphereGeometry(0.030,20,16),mat);
- base.scale.set(1.0,0.72,0.58);
- base.position.set(0,y0-0.0045,zs+0.0012);         /* 付け根を恥丘に溶け込ませる */
+ const base=new THREE.Mesh(new THREE.SphereGeometry(0.026,20,16),mat);
+ base.scale.set(1.05,0.60,0.46);
+ base.position.set(0,y0-0.0030,zs-0.0010);         /* 付け根を恥丘に溶け込ませる */
  grp.add(base);
- const scr=new THREE.Mesh(new THREE.SphereGeometry(0.0295,22,16),mat);
- scr.scale.set(1.16,0.92,0.82);
- scr.position.set(0,y0-0.0395,zs+0.0105);          /* 陰嚢は根部の下に接して垂れる */
+ const scr=new THREE.Mesh(new THREE.SphereGeometry(0.0285,22,16),mat);
+ scr.scale.set(1.12,0.90,0.80);
+ scr.position.set(0,y0-0.0425,zs+0.0090);          /* 陰嚢は根部の下に接して垂れる */
  grp.add(scr);
  grp.visible=maleNow();
  return grp;

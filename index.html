@@ -938,19 +938,21 @@ function sculptSkin(g,refined){
  g.computeVertexNormals();g.computeBoundingSphere();
 }
 function applySkin(root,refined){
+ dbg('applySkin');
  let me=null;root.traverse(m=>{if(m.isMesh&&!me)me=m});
  if(!me){ST.txt[1]='皮膚メッシュなし';ST_();return}
  const g=me.geometry;
  if(!g.attributes.normal)g.computeVertexNormals();
  if(!refined)g.translate(0,.794760942,0);
- sculptSkin(g,!!refined);
+ sculptSkin(g,!!refined);dbg('sculpted');
  g.setAttribute('aArm',new THREE.BufferAttribute(armWeights(g),1));
  const mat=makeSkinMat();
  const nm=new THREE.Mesh(g,mat);nm.frustumCulled=false;nm.name='HuBMAP_skin';
  const holder=new THREE.Group();holder.scale.setScalar(MSCALE*CAL.s);holder.add(nm);skinHold=holder;
  // 頭髪（v0.8）
  hairSrc=g;
- try{const hh=buildHair(g);if(hh){holder.add(hh);hairMesh=hh;hairDayBuilt=Math.floor(V8.hairDays/3)}}catch(e){console.warn('hair',e)}
+ dbg('hair start');
+ try{const hh=buildHair(g);if(hh){holder.add(hh);hairMesh=hh;hairDayBuilt=Math.floor(V8.hairDays/3);dbg('hair done')}}catch(e){console.warn('hair',e);dbg('hair ERR '+(e&&e.message))}
  const zc=-.058*MSCALE;skinZc=zc;const skp=new THREE.Group();skp.position.set(CAL.x,CAL.y,zc+CAL.z);holder.position.set(0,0,-zc);skp.add(holder);
  scene.add(skp);skinPiv=skp;skinMat=mat;skinMesh=nm;ST.skin=1;ST_();
 }
@@ -958,13 +960,15 @@ function loadSkin(){
  const L3=new THREE.GLTFLoader();if(typeof MeshoptDecoder!=='undefined')L3.setMeshoptDecoder(MeshoptDecoder);
  const apply=g=>{try{applySkin(g.scene||g.scenes[0],true)}catch(e){ST.txt[1]='外皮の適用に失敗';ST_()}};
  const netRefined=async()=>{
+  dbg('fetch skin');
   const r=await fetch('female-skin-refined.glb.gz?v=8',{cache:'force-cache'});
   if(!r.ok)throw new Error('refined HTTP '+r.status);
   let buf=await r.arrayBuffer();
   const sig=new Uint8Array(buf,0,2);
   if(sig[0]===0x1f&&sig[1]===0x8b)buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   if(!(window.THREE))throw new Error('THREE');
-  L3.parse(buf,'',g=>{ST.txt[1]='HuBMAP 女性外皮（造作補正済み）';apply(g)},e=>{throw e});
+  dbg('glb bytes '+buf.byteLength);
+  L3.parse(buf,'',g=>{ST.txt[1]='HuBMAP 女性外皮（造作補正済み）';dbg('parsed');apply(g)},e=>{throw e});
  };
  const base=()=>{
   const applyB=g=>{try{applySkin(g.scene||g.scenes[0],false)}catch(e){ST.txt[1]='外皮の適用に失敗';ST_()}};
@@ -1029,7 +1033,7 @@ function gl3(dt){
  if(skinPiv){skinPiv.visible=!!ST.skin&&skV;skinMat.opacity=skA;skinMat.transparent=skA<1;skinMat.depthWrite=skA>=1;skinMat.color.setRGB(SK[0]/255,SK[1]/255,SK[2]/255).convertSRGBToLinear();skinPiv.position.set(CAL.x,CAL.y,skinZc+CAL.z);SKIN_U.uFat.value=clamp(f,0,1.8)+.45*e;SKIN_U.uMus.value=clamp(mu,0,2);SKIN_U.uTX.value=CAL.tx;SKIN_U.uTZ.value=CAL.tz;SKIN_U.uArm.value=(ARM_BASE+CAL.arm)*Math.PI/180;applyV8(f,cn,fl);applyHeight();if(hairMesh){hairMesh.visible=!!V8.hair.head&&skV&&!ST.atlas&&!ST.int;hairMesh.material.opacity=skA<1?0.30:1.0;hairMesh.material.transparent=skA<1;
   const hb=Math.floor(V8.hairDays/3);if(hb!==hairDayBuilt){rebuildHair()}}}
  if(typeof V8!=='undefined'){const hg=document.getElementById('v_hairg');if(hg&&document.activeElement!==hg)hg.textContent=hairTxt()}
- renderer.render(scene,camera);
+ renderer.render(scene,camera);dbg('frame');
 }
 window.addEventListener('load',()=>{if(HAS3&&typeof THREE.GLTFLoader!=='undefined'&&typeof THREE.OrbitControls!=='undefined'){init3();loadSkin();boot()}else cw0.insertAdjacentText('afterbegin','Three.js を読み込めませんでした')});
 async function boot(){try{const qp=new URLSearchParams(location.search);if(qp.get('atlas')==='0'){ST.txt[0]='外皮のみ（Atlas省略モード）';ST_();prog('外皮のみで起動',100);setTimeout(()=>{const b=document.getElementById('pbr');if(b)b.style.display='none'},800);return}await loadAtlas()}catch(e){atlErr=(e&&e.message)||String(e);console.warn('Female Atlas fallback:',e);ST.txt[0]='Female Atlas 読込不可（'+atlErr+'）';prog('Female Atlas を読み込めませんでした → 従来モデルで表示',10);try{load3()}catch(_){ST.txt[0]='モデル読込不可 → 手続き型で代替';ST_()}}}
@@ -1088,6 +1092,8 @@ if(S.logDirty){S.logDirty=false;document.getElementById("log").innerHTML=S.log.m
 ["sympathetic","parasympathetic","crh"].forEach(k=>document.getElementById("v_"+k).textContent=BrainInterface[k].toFixed(2));
 syncB()}
 let last=performance.now(),acc=0,vt=0,tt=0;
+const DBG=(function(){try{return (new URLSearchParams(location.search).get('dbg')||'')!==''}catch(e){return false}})();
+function dbg(m){if(DBG){try{document.title='corps['+m+']'}catch(e){}}}
 const STILL=(function(){try{return (new URLSearchParams(location.search).get('still')||'')!==''}catch(e){return false}})();let SFR=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
 if(S.play){acc+=dt*S.speed*3;let k=Math.min(120,Math.floor(acc));acc=Math.min(acc-k,3);while(k--)step()}

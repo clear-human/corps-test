@@ -261,8 +261,9 @@ const SKIN_FRAG_BODY=`
   diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.34,0.02,0.03)),clamp(tmask*(0.55+0.55*drop)*uBleed,0.0,0.95));
  }
 `;
-const SKIN_U={uFat:{value:0},uMus:{value:0},uTX:{value:1},uTZ:{value:1},uBelly:{value:0},uHairG:{value:0},uArm:{value:ARM_BASE*Math.PI/180},uFlush:{value:.35},uPale:{value:0},uVein:{value:.5},uPore:{value:1},uSSS:{value:1},uPallor:{value:0},uCyan:{value:0},uJaund:{value:0},uSweat:{value:0},uDry:{value:0},uRash:{value:0},uWound:{value:0},uBleed:{value:0},uLesion:{value:0},uHairP:{value:.85},uHairA:{value:.8},uVellus:{value:.7},uBrow:{value:1},uLash:{value:1},uWoundPos:{value:new THREE.Vector3(-0.315,0.965,0.005)}};
 const ARM_BASE=-17.0;
+const SKIN_U={uFat:{value:0},uMus:{value:0},uTX:{value:1},uTZ:{value:1},uBelly:{value:0},uHairG:{value:0},uArm:{value:ARM_BASE*Math.PI/180},uFlush:{value:.35},uPale:{value:0},uVein:{value:.5},uPore:{value:1},uSSS:{value:1},uPallor:{value:0},uCyan:{value:0},uJaund:{value:0},uSweat:{value:0},uDry:{value:0},uRash:{value:0},uWound:{value:0},uBleed:{value:0},uLesion:{value:0},uHairP:{value:.85},uHairA:{value:.8},uVellus:{value:.7},uBrow:{value:1},uLash:{value:1},uWoundPos:{value:new THREE.Vector3(-0.315,0.965,0.005)}};
+
 function makeSkinMat(){
  const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0xdfb096).convertSRGBToLinear(),roughness:.56,metalness:0,
   clearcoat:.16,clearcoatRoughness:.55,sheen:.35,sheenColor:new THREE.Color(0xffd8c8).convertSRGBToLinear(),sheenRoughness:.85,

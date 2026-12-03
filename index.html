@@ -139,6 +139,8 @@ pre{font-size:10.5px;max-height:170px;overflow:auto;margin:6px 0 0}
 <script>
 
 "use strict";
+window.__err9=[];
+addEventListener('error',e=>{try{window.__err9.push((e.message||'')+' @'+(e.lineno||0)+':'+(e.colno||0));let d=document.getElementById('err9');if(!d){d=document.createElement('div');d.id='err9';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;font:12px/1.4 monospace;padding:6px;white-space:pre-wrap;max-height:35%;overflow:auto';document.body.appendChild(d)}d.textContent='JS ERROR: '+window.__err9.join(' | ')}catch(_){}});
 // ---- ノード定義: id,層,名称,単位,基準,尺度,min,max,時定数(分),説明
 const R=[
 ["heart",0,"心臓","L/分",5,1.5,1.5,12,5,"心拍出量。交感神経で増え、血圧上昇で抑えられる（圧受容器反射）。"],
@@ -1506,7 +1508,7 @@ function v8stop(){V8.bleedUntil=-1;L('止血処置：出血が止まり、造血
 
 try{localStorage.setItem('corpsdbg','script end')}catch(e){}
 // ---- v0.9 UIの結線
-(function(){
+(function(){try{
  const $=id=>document.getElementById(id);
  const gen=$('gen');if(gen)gen.onclick=()=>setGender(maleNow()?'female':'male');
  document.querySelectorAll('#mtab button').forEach(b=>{b.onclick=()=>{const t=b.dataset.t;document.querySelectorAll('#mtab button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#med [data-p]').forEach(p=>{p.style.display=p.dataset.p===t?'':'none'})}});
@@ -1514,7 +1516,7 @@ try{localStorage.setItem('corpsdbg','script end')}catch(e){}
  set('m_sphR','sphR',x=>x.toFixed(2)+'D');set('m_sphL','sphL',x=>x.toFixed(2)+'D');
  set('m_cylR','cylR',x=>x.toFixed(2)+'D');set('m_cylL','cylL',x=>x.toFixed(2)+'D');
  set('m_iopR','iopR',x=>x.toFixed(1));set('m_iopL','iopL',x=>x.toFixed(1));
- set('m_hearR','hearR',x=>x+' dB');set('m_hearL','hearL',x+' dB');
+ set('m_hearR','hearR',x=>x+' dB');set('m_hearL','hearL',x=>x+' dB');
  const pa=$('m_pupilAuto'),mp=$('m_pupil');
  if(pa){pa.checked=!!MED.pupilAuto;pa.onchange=()=>{MED.pupilAuto=pa.checked?1:0;m9save();medRefresh()}}
  if(mp){mp.value=MED.pupil;const v=$('v_pupil');const paint=()=>{if(v)v.textContent=MED.pupil.toFixed(1)+' mm'};mp.oninput=()=>{MED.pupil=parseFloat(mp.value);MED.pupilAuto=0;if(pa)pa.checked=false;paint();m9save();medRefresh()};paint()}
@@ -1527,6 +1529,7 @@ try{localStorage.setItem('corpsdbg','script end')}catch(e){}
  const cb=$('m_cyc');if(cb)cb.onclick=()=>{for(let i=0;i<1440;i++)step();L('周期を1日進めました：'+((MED.h&&MED.h.phase)||'')+' '+((MED.h&&MED.h.day)||'')+'日目','p');medRefresh()};
  const rb=$('m_reset_phase');if(rb)rb.onclick=()=>{S.t=0;L('周期の基準日（月経期）に戻しました','p');medRefresh()};
 })();
+}catch(e){try{window.__err9.push('UI '+e);document.title='ERR UI '+e}catch(_){}}}
 setGender(MED.gender,true);medRefresh();
 BrainInterface.reset();L("corps v0.9 起動："+(maleNow()?'男性':'女性')+"ベースライン（08:00・周期5日目）—医療実験パネルで視力・臓器・ホルモンを操作","p");draw();requestAnimationFrame(frame);
 

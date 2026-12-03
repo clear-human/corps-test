@@ -952,8 +952,8 @@ function applySkin(root,refined){
  // 頭髪（v0.8）
  hairSrc=g;
  dbg('hair start');
- try{if(NOHAIR){hairDayBuilt=Math.floor(V8.hairDays/3);dbg('hair skipped');return}}catch(_){}
- try{const hh=buildHair(g);if(hh){holder.add(hh);hairMesh=hh;hairDayBuilt=Math.floor(V8.hairDays/3);dbg('hair done')}}catch(e){console.warn('hair',e);dbg('hair ERR '+(e&&e.message))}
+ if(NOHAIR){dbg('hair skipped')}
+ else try{const hh=buildHair(g);if(hh){holder.add(hh);hairMesh=hh;hairDayBuilt=Math.floor(V8.hairDays/3);dbg('hair done')}}catch(e){console.warn('hair',e);dbg('hair ERR '+(e&&e.message))}
  const zc=-.058*MSCALE;skinZc=zc;const skp=new THREE.Group();skp.position.set(CAL.x,CAL.y,zc+CAL.z);holder.position.set(0,0,-zc);skp.add(holder);
  scene.add(skp);skinPiv=skp;skinMat=mat;skinMesh=nm;ST.skin=1;ST_();
 }

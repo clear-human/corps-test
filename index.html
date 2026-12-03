@@ -545,77 +545,90 @@ const SKIN_FRAG_BODY=`
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.32,0.31)),smoothstep(0.25,0.95,nip)*0.60);
  poreH+=0.00035*smoothstep(0.2,0.9,nip)*smoothstep(0.35,0.85,amot);
 
- // --- 唇（赤み・口唇線・上唇の弓・縦じわ・ツヤ）
- float mw=0.0230, my0=1.5002;
- float mx=clamp(ax/mw,0.0,1.0);
- float curve=0.0020*mx*mx;
+ // --- 顔の基準（実測: 鼻・口の中心 x=-0.0075 / 両眼の中点 x=-0.0113、眼間 0.0556）
+ float fcx=-0.0075;
+ float fax=abs(P.x-fcx);
+ // --- 唇（実測の口唇位置 y=1.4925 に合わせ、上唇の弓・口唇線・縦じわ・ツヤ）
+ float mw=0.0310, my0=1.4925;
+ float mx=clamp(fax/mw,0.0,1.0);
+ float curve=0.0022*mx*mx;                       // 口角がわずかに上がる
  float dyy=yy-(my0+curve);
- float upT=0.0046*(1.0-0.50*mx*mx);
- float loT=0.0064*(1.0-0.50*mx*mx);
+ float upT=0.0058*(1.0-0.32*mx*mx);
+ float loT=0.0074*(1.0-0.28*mx*mx);
  float vnorm=dyy<0.0? (-dyy/upT) : (dyy/loT);
- float lipM=(1.0-smoothstep(0.74,1.02,mx))*(1.0-smoothstep(0.62,1.0,vnorm))*smoothstep(0.020,0.034,zz);
- float lipLine=lipM*exp(-pow(dyy/0.0011,2.0));
- // 口角の陰影・人中
- float corner=smoothstep(0.010,0.003,abs(ax-0.0215))*smoothstep(0.006,0.0,abs(dyy))*smoothstep(0.03,0.06,zz);
- float philtrum=exp(-pow((ax)/0.0035,2.0))*exp(-pow((yy-1.5095)/0.0060,2.0))*smoothstep(0.03,0.06,zz);
- vec3 lipBase=mix(sRGBt(vec3(0.60,0.25,0.26)),sRGBt(vec3(0.76,0.38,0.38)),smoothstep(-0.001,-0.005,dyy));
- // 縦じわ
- float rha=vn(vec3(ax*2600.0,yy*260.0,2.0));
- diffuseColor.rgb=mix(diffuseColor.rgb,lipBase,lipM*0.80);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.40,0.15,0.17)),lipLine*0.74);
- diffuseColor.rgb*=1.0-0.14*lipM*smoothstep(0.62,0.95,rha);
- diffuseColor.rgb*=1.0-0.22*corner;
+ float lipM=(1.0-smoothstep(0.80,1.02,mx))*(1.0-smoothstep(0.70,1.0,vnorm))*smoothstep(0.020,0.034,zz);
+ float lipLine=lipM*exp(-pow(dyy/0.0009,2.0));
+ // 上唇の山（キューピッドボウ）と口角のくぼみ・人中
+ float bow=exp(-pow((fax-0.0075)/0.0055,2.0))*smoothstep(0.0,-0.0045,dyy)*lipM;
+ float cornerM=smoothstep(0.013,0.004,abs(fax-0.0300))*smoothstep(0.0055,0.0,abs(dyy))*smoothstep(0.03,0.06,zz);
+ float philtrum=exp(-pow((fax)/0.0032,2.0))*exp(-pow((yy-1.5075)/0.0052,2.0))*smoothstep(0.03,0.06,zz);
+ vec3 lipBase=mix(sRGBt(vec3(0.58,0.24,0.25)),sRGBt(vec3(0.74,0.36,0.36)),smoothstep(-0.001,-0.005,dyy));
+ float rha=vn(vec3(fax*2600.0,yy*260.0,2.0));
+ diffuseColor.rgb=mix(diffuseColor.rgb,lipBase,lipM*0.82);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.38,0.14,0.16)),lipLine*0.76);
+ diffuseColor.rgb*=1.0-0.13*lipM*smoothstep(0.62,0.95,rha);
+ diffuseColor.rgb*=1.0-0.24*cornerM;
  diffuseColor.rgb*=1.0-0.10*philtrum;
- float lipGloss=lipM*smoothstep(-0.15,-0.55,dyy/loT)*smoothstep(0.9,0.3,mx);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.80,0.52,0.50)),bow*0.35);
+ float lipGloss=lipM*smoothstep(-0.10,-0.52,dyy/loT)*smoothstep(0.9,0.3,mx);
  poreH+=0.00028*lipM*smoothstep(0.55,0.9,rha);
 
- // --- 目（閉じた瞼の裂け目に眼球を描く）
- float exx=(ax-0.0286)/0.0152;
+ // --- 目（実測の眼窩・眼裂に合わせる）
+ float ecx=-0.0113;
+ float eax=abs(P.x-ecx);
+ float esd=P.x<ecx?-1.0:1.0;
+ float exx=(eax-0.0278)/0.0150;
  float lens=1.0-min(1.0,abs(exx));
- float halfH=0.0030*pow(max(lens,0.0),0.52)+0.0004;
- float eyy=yy-1.5472-0.0011*clamp(exx,-1.0,1.0);
- float eyeM=smoothstep(halfH*1.20,halfH*0.55,abs(eyy))*step(0.0,lens)*step(0.0008,halfH);
- eyeM*=smoothstep(0.010,0.024,zz);
- float irr=length(vec2((ax-0.0286)/0.0080,(yy-1.5472)/0.0080));
- float irisM=smoothstep(1.00,0.82,irr);
- float pupM=smoothstep(0.34,0.22,irr);
- vec3 scl=sRGBt(vec3(0.52,0.45,0.42))*(1.0-0.35*smoothstep(0.05,0.95,abs(exx)))*(0.72+0.28*cos(clamp(eyy/max(halfH,0.0006),-1.6,1.6)));
- scl*=1.0-0.66*smoothstep(0.0012,-0.0022,eyy);
- scl=mix(scl,sRGBt(vec3(0.62,0.44,0.42)),0.40*smoothstep(0.55,1.0,abs(exx)));
- // 虹彩の筋・輪部
- vec3 irs=sRGBt(vec3(0.36,0.21,0.12))*(0.58+0.66*fbm3(vec3(ax*1500.0,yy*1500.0,5.0)));
- irs=mix(irs,sRGBt(vec3(0.12,0.07,0.045)),smoothstep(0.86,1.0,irr));
- diffuseColor.rgb=mix(diffuseColor.rgb,scl,eyeM*0.96);
+ float halfH=0.0042*pow(max(lens,0.0),0.50)+0.0006;
+ float eyy=yy-1.5573-0.0011*esd*clamp(abs(exx),0.0,1.0);
+ float eyeM=smoothstep(halfH*1.12,halfH*0.60,abs(eyy))*step(0.0,lens)*step(0.0008,halfH);
+ eyeM*=smoothstep(0.012,0.026,zz);
+ float irr=length(vec2((eax-0.0278)/0.0054,(yy-1.5573)/0.0054));
+ float irisM=smoothstep(1.00,0.86,irr);
+ float pupM=smoothstep(0.42,0.30,irr);
+ vec3 scl=sRGBt(vec3(0.70,0.62,0.58))*(1.0-0.22*smoothstep(0.05,0.95,abs(exx)));
+ scl*=0.86+0.14*cos(clamp(eyy/max(halfH,0.0006),-1.6,1.6));
+ scl*=1.0-0.55*smoothstep(0.0010,-0.0020,eyy);
+ scl=mix(scl,sRGBt(vec3(0.60,0.44,0.42)),0.45*smoothstep(0.62,1.0,abs(exx)));
+ // 虹彩の筋・瞳孔・輪部
+ vec3 irs=sRGBt(vec3(0.34,0.20,0.11))*(0.60+0.62*fbm3(vec3(eax*1500.0,yy*1500.0,5.0)));
+ irs=mix(irs,sRGBt(vec3(0.10,0.06,0.04)),smoothstep(0.80,1.0,irr));
+ irs=mix(irs,sRGBt(vec3(0.45,0.27,0.15)),0.30*smoothstep(0.45,0.30,irr));
+ diffuseColor.rgb=mix(diffuseColor.rgb,scl,eyeM*0.94);
  diffuseColor.rgb=mix(diffuseColor.rgb,irs,eyeM*irisM*0.96);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.015)),eyeM*pupM*0.97);
- float sclv=smoothstep(0.62,1.0,abs(sin((exx*7.0+fbm3(vec3(ax*900.0,yy*900.0,2.0))*2.2)*3.14159)))*smoothstep(0.45,1.0,abs(exx));
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.72,0.56,0.55)),eyeM*(1.0-irisM)*sclv*0.32);
- vec2 hl=vec2((exx+0.30)/0.30,(eyy+0.32*0.0050)/0.30);
- float glint=exp(-dot(hl,hl)*2.6)*eyeM*step(0.0,irisM);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.97,0.96,0.93)),glint*0.50);
- // 上瞼の影・二重まぶたの溝・下瞼の縁
- float ulid=smoothstep(0.30,1.0,eyy/max(halfH,0.0006))*eyeM;
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.20,0.15,0.14)),ulid*0.55);
- float crease=exp(-pow((yy-1.5585-0.0016*clamp(exx,-1.0,1.0))/0.0016,2.0))*(1.0-smoothstep(0.7,1.05,abs(exx)))*smoothstep(0.012,0.026,zz);
- diffuseColor.rgb*=1.0-0.22*crease;
- poreH-=0.00020*crease;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.012)),eyeM*pupM*0.97);
+ // 強膜の毛細血管・ハイライト
+ float sclv=smoothstep(0.68,1.0,abs(sin((exx*6.0+fbm3(vec3(eax*900.0,yy*900.0,2.0))*2.0)*3.14159)))*smoothstep(0.55,1.0,abs(exx));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.72,0.42,0.40)),eyeM*(1.0-irisM)*sclv*0.30);
+ vec2 hl=vec2((exx+0.34)/0.30,(eyy+0.30*0.0054)/0.30);
+ float glint=exp(-dot(hl,hl)*3.2)*eyeM*step(0.0,irisM);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.98,0.97,0.94)),glint*0.62);
+ // 上瞼の影とまつ毛ライン・下瞼の縁
+ float ulid=smoothstep(0.35,0.95,eyy/max(halfH,0.0006))*eyeM;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.26,0.18,0.16)),ulid*0.42);
+ float lashLine=exp(-pow((eyy-halfH*0.92)/0.00070,2.0))*(1.0-smoothstep(0.55,1.02,abs(exx)))*smoothstep(0.30,0.9,lens);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.09,0.06,0.05)),clamp(lashLine,0.0,1.0)*0.88*uLash);
+ float lashTip=(1.0-smoothstep(0.0004,0.0021,abs(eyy-halfH*1.05)))*smoothstep(0.35,0.95,abs(exx))*step(0.2,lens);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.10,0.07,0.06)),clamp(lashTip*vn(vec3(eax*2600.0,yy*2600.0,9.0)),0.0,1.0)*0.75*uLash);
+ float crease=exp(-pow((yy-1.5645-0.0014*esd*clamp(abs(exx),-1.0,1.0))/0.0016,2.0))*(1.0-smoothstep(0.55,1.0,abs(exx)))*smoothstep(0.012,0.026,zz);
+ diffuseColor.rgb*=1.0-0.20*crease;
+ poreH-=0.00018*crease;
+ float lowers=smoothstep(halfH*0.75,halfH*1.15,eyy)*eyeM;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.86,0.66,0.62)),lowers*0.30);
 
- // --- 眉（毛流れを揃えたアーチ）
- float bxx=(ax-0.0300)/0.0210;
- float byc=1.5661+0.0038*exp(-pow((ax-0.0305)/0.0120,2.0))-0.0024*clamp((ax-0.030)/0.021,-1.0,1.0);
- float bth=0.0034*(1.0-0.50*min(1.0,abs(bxx)))*(1.0-0.40*smoothstep(0.2,1.0,bxx));
- float browM=(1.0-smoothstep(0.74,1.02,abs(bxx)))*(1.0-smoothstep(0.52,1.02,abs(yy-byc)/max(bth,0.0004)));
+ // --- 眉（実測の眉弓 y=1.5698 に沿うアーチ）
+ float bxx=(eax-0.0278)/0.0132;
+ float byc=1.5698+0.0024*exp(-pow((eax-0.0278-0.004)/0.0105,2.0))-0.0022*clamp((eax-0.0278)/0.0132,-1.0,1.0);
+ float bth=0.0031*(1.0-0.55*min(1.0,abs(bxx)))*(1.0-0.28*smoothstep(0.1,1.0,bxx));
+ float browM=(1.0-smoothstep(0.74,1.02,abs(bxx)))*(1.0-smoothstep(0.50,1.02,abs(yy-byc)/max(bth,0.0004)));
  browM*=smoothstep(0.006,0.014,zz);
- float browS=strands(vec3(ax*1.6,yy,zz),vec3(1.0,0.0,0.0),1.0,0.55);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.20,0.13,0.10)),clamp(browM*(0.45+0.75*browS),0.0,1.0)*0.90*clamp(0.35+uBrow,0.0,1.3));
+ float browS=strands(vec3(eax*1.6,yy,zz),vec3(1.0,0.0,0.0),1.0,0.55);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.20,0.13,0.10)),clamp(browM*(0.42+0.78*browS),0.0,1.0)*0.90*clamp(0.35+uBrow,0.0,1.3));
 
- // --- まつ毛（目尻ほど長い、放射状の房）
- float lang=atan(eyy*1800.0,(exx)*900.0);
- float lashPat=vn(vec3(ax*2600.0,yy*2600.0,9.0));
- float lashLen=mix(0.0010,0.0024,smoothstep(-0.8,0.8,exx));
- float lashM=(1.0-smoothstep(lashLen*0.7,lashLen,abs(eyy-1.5472-0.0011*clamp(exx,-1.0,1.0))*0.9))*step(0.0,eyy)*step(0.35,lens);
- lashM*=smoothstep(0.30,0.9,lashPat)*smoothstep(0.010,0.020,zz);
- diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.12,0.09,0.08)),clamp(lashM,0.0,1.0)*0.85*uLash);
+ // --- 小鼻の陰影（実測の鼻孔位置）
+ float nost=gs3(P,vec3(ecx-0.0125,1.5160,0.030),vec3(0.0040,0.0026,0.012))
+           +gs3(P,vec3(ecx+0.0125,1.5160,0.030),vec3(0.0040,0.0026,0.012));
+ diffuseColor.rgb*=1.0-0.38*clamp(nost,0.0,1.0);
 
  // --- 外陰部（恥丘・大陰唇・陰裂・陰核包皮・膣口）
  float vv=(0.78876-yy)*0.76-(zz-0.012)*0.65;
@@ -648,7 +661,7 @@ const SKIN_FRAG_BODY=`
 
  // --- 紅潮（毛細血管床の多い部位）
  float fl1=gs3(P,vec3(0.048,1.543,0.030),vec3(0.026,0.020,0.020))
-        +gs3(P,vec3(0.0,1.535,0.052),vec3(0.013,0.011,0.015))
+        +gs3(P,vec3(-0.0075,1.522,0.060),vec3(0.014,0.012,0.016))
         +0.85*gs3(P,vec3(sd*0.078,1.545,-0.010),vec3(0.018,0.022,0.026))
         +0.70*gs3(P,vec3(0.0,1.268,0.058),vec3(0.080,0.045,0.045))
         +0.45*gs3(P,vec3(0.0,1.150,0.075),vec3(0.055,0.050,0.040))
@@ -704,7 +717,7 @@ const SKIN_FRAG_BODY=`
  diffuseColor.rgb=mix(diffuseColor.rgb,palCol,palL*0.78);
  // チアノーゼ（唇・指先・耳・鼻先・爪床）
  float cyZones=clamp(lipM*1.1+palm*1.0+gs3(P,vec3(sd*0.078,1.545,-0.010),vec3(0.020,0.024,0.028))*1.1
-   +gs3(P,vec3(0.0,1.512,0.058),vec3(0.012,0.010,0.012))*0.9,0.0,1.2);
+   +gs3(P,vec3(-0.0075,1.514,0.056),vec3(0.013,0.008,0.013))*0.9,0.0,1.2);
  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.42,0.50,0.66)),clamp(uCyan*cyZones,0.0,0.82));
  // 発疹・できもの（局所の赤み＋わずかな隆起）
  vec3 fq=P*vec3(150.0,150.0,150.0);
@@ -1066,65 +1079,111 @@ function hairMaterial(){
  return m;
 }
 function buildHair(g){
+ // 実測した頭皮形状に沿って外側へオフセットしたボリュームシェル（前髪・襟足つきボブ）
  const A=g.attributes.position.array;
- let cx=0,cz=0,cnt=0;
- for(let i=0;i<A.length;i+=3){const y=A[i+1];if(y>1.50&&y<1.66){cx+=A[i];cz+=A[i+2];cnt++}}
- if(cnt<50)return null;
- cx/=cnt;cz/=cnt;
- const YC=1.583,RY=0.084,RX=0.075,RXB=0.093;  // 頭部の近似楕円体（左右0.075・前後0.093）
- const TOPY=1.6655,NA=72,NR=15;
- const yEnd=a=>1.599-0.148*(1-Math.cos(a))/2;   // a=0:前（生え際） a=π:後ろ（襟足）
- const R=a=>1.0/Math.sqrt(Math.pow(Math.sin(a)/RX,2.0)+Math.pow(Math.cos(a)/RXB,2.0));
- const P=[],IDX=[];
- const ring=(a,rad,y)=>[cx+rad*Math.sin(a),y,cz+rad*Math.cos(a)];
- const rings=[];
- for(let k=0;k<=NR;k++){
-  const ringIdx=[];
-  for(let j=0;j<NA;j++){
-   const a=-Math.PI+2*Math.PI*j/NA;
-   const ye=yEnd(a);
-   const u=Math.pow(k/NR,0.85);
-   const y=ye+(TOPY-ye)*u;
-   const t=clamp((y-YC)/RY,-1,1);
-   const base=(y<YC-RY*0.92)?R(a)*0.90:R(a)*Math.sqrt(Math.max(0.02,1-t*t));
-   const puff=0.0040+0.0062*Math.pow(u,1.5)+0.0014*Math.sin(a*11.0+y*46.0)+0.0009*Math.sin(a*23.0+1.7);
-   ringIdx.push(P.length/3);
-   P.push(...ring(a,base+puff,y));
+ let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+ for(let i=0;i<A.length;i+=3){const y=A[i+1];if(y>1.565&&y<1.615){const x=A[i],z=A[i+2];if(x<minx)minx=x;if(x>maxx)maxx=x;if(z<minz)minz=z;if(z>maxz)maxz=z}}
+ if(minx>maxx)return null;
+ const cx=(minx+maxx)/2, cz=(minz+maxz)/2;
+ // --- 頭皮の最大半径マップ（角度×高さ）
+ const NA=96,NR=120,Y0=1.455,Y1=1.672;
+ const RAD=new Float32Array(NA*NR);
+ for(let i=0;i<A.length;i+=3){
+  const y=A[i+1];if(y<Y0||y>Y1)continue;
+  const x=A[i]-cx,z=A[i+2]-cz,r=Math.hypot(x,z);if(r<0.01)continue;
+  const ai=Math.floor((Math.atan2(x,z)+Math.PI)/(2*Math.PI)*NA)%NA;
+  let yi=Math.floor((y-Y0)/(Y1-Y0)*(NR-1));yi=Math.max(0,Math.min(NR-1,yi));
+  const k=yi*NA+ai;if(r>RAD[k])RAD[k]=r;
+ }
+ const RAD2=new Float32Array(NA*NR);
+ for(let yi=0;yi<NR;yi++)for(let ai=0;ai<NA;ai++){
+  let m=0;
+  for(let dy=-1;dy<=1;dy++){const yj=Math.max(0,Math.min(NR-1,yi+dy));for(let da=-2;da<=2;da++){const v=RAD[yj*NA+((ai+da+NA)%NA)];if(v>m)m=v}}
+  RAD2[yi*NA+ai]=m;
+ }
+ // 頭頂部の空きビンは下の段から引き継ぐ（シェルが筒状に開かないように）
+ for(let ai=0;ai<NA;ai++){let last=RAD2[ai];for(let yi=1;yi<NR;yi++){const k=yi*NA+ai;if(RAD2[k]<0.008)RAD2[k]=last;else last=RAD2[k]}}
+ const scalp=(a,y)=>{
+  let af=((a+Math.PI)/(2*Math.PI)*NA)%NA;if(af<0)af+=NA;
+  const a0=Math.floor(af)%NA,a1=(a0+1)%NA,fa=af-Math.floor(af);
+  let yf=(y-Y0)/(Y1-Y0)*(NR-1);yf=Math.max(0,Math.min(NR-1.001,yf));
+  const y0=Math.floor(yf),y1=Math.min(NR-1,y0+1),fy=yf-y0;
+  const v=(yi,ai)=>RAD2[yi*NA+ai];
+  return (v(y0,a0)*(1-fa)+v(y0,a1)*fa)*(1-fy)+(v(y1,a0)*(1-fa)+v(y1,a1)*fa)*fy;
+ };
+ const LINE=[[0,1.592],[30,1.586],[55,1.566],[80,1.540],[105,1.522],[140,1.510],[180,1.506]];
+ const yEnd=a=>{const d=Math.abs(a)*180/Math.PI;
+  for(let i=1;i<LINE.length;i++){if(d<=LINE[i][0]){const p=LINE[i-1],q=LINE[i],t=(d-p[0])/(q[0]-p[0]);return p[1]+(q[1]-p[1])*t}}
+  return LINE[LINE.length-1][1]};
+ const TOPY=1.6655,NAH=140,NRING=20;
+ const P=[],IDX=[],rings=[];
+ for(let k=0;k<=NRING;k++){
+  const u=Math.pow(k/NRING,0.90),ring=[];
+  for(let j=0;j<NAH;j++){
+   const a=-Math.PI+2*Math.PI*j/NAH, ye=yEnd(a), y=ye+(TOPY-ye)*u, back=(1-Math.cos(a))/2;
+   const base=Math.max(scalp(a,y),0.008);
+   const puff=0.0050+0.0040*back+0.0080*Math.pow(u,1.3)+0.0011*Math.sin(a*9.0+y*40.0)+0.0006*Math.sin(a*21.0+1.3);
+   const r=base+puff;
+   ring.push(P.length/3);P.push(cx+r*Math.sin(a),y,cz+r*Math.cos(a));
   }
-  rings.push(ringIdx);
+  rings.push(ring);
  }
- // 生え際の見返し（内側に折り返してスカルプに接する）
- const rimIdx=[];
- for(let j=0;j<NA;j++){
-  const a=-Math.PI+2*Math.PI*j/NA, ye=yEnd(a), t=clamp((ye-YC)/RY,-1,1);
-  const base=(ye<YC-RY*0.92)?R(a)*0.90:R(a)*Math.sqrt(Math.max(0.02,1-t*t));
-  rimIdx.push(P.length/3); P.push(...ring(a,base*0.995+0.0012,ye+0.001));
- }
- // 面（リング間）
- for(let k=0;k<NR;k++)for(let j=0;j<NA;j++){
-  const j2=(j+1)%NA,a=rings[k][j],b=rings[k][j2],c=rings[k+1][j2],d=rings[k+1][j];
+ for(let k=0;k<NRING;k++)for(let j=0;j<NAH;j++){
+  const j2=(j+1)%NAH,a=rings[k][j],b=rings[k][j2],c=rings[k+1][j2],d=rings[k+1][j];
   IDX.push(a,b,c,a,c,d);
  }
- // 生え際のリム
- for(let j=0;j<NA;j++){const j2=(j+1)%NA,a=rimIdx[j],b=rimIdx[j2],c=rings[0][j2],d=rings[0][j];
-  IDX.push(a,b,c,a,c,d);}
- // 頭頂のキャップ（リング最上部を閉じる）
- const pole=P.length/3; P.push(cx,TOPY+0.006,cz);
- for(let j=0;j<NA;j++){const j2=(j+1)%NA;IDX.push(rings[NR][j],rings[NR][j2],pole);}
- // 前髪（生え際から額へわずかに垂れる帯）
- const fr0=[],fr1=[];
- for(let j=0;j<NA;j++){
-  const a=-Math.PI+2*Math.PI*j/NA;
-  const ye=yEnd(a), t=clamp((ye-YC)/RY,-1,1);
-  const base=(ye<YC-RY*0.92)?R(a)*0.90:R(a)*Math.sqrt(Math.max(0.02,1-t*t));
-  const isFront=Math.max(0,Math.cos(a));
-  const drop=0.003+0.012*Math.pow(isFront,0.8);
-  fr0.push(P.length/3); P.push(...ring(a,base+0.0055,ye-drop));
-  fr1.push(P.length/3); P.push(...ring(a,base+0.0030,ye-drop-0.006*isFront));
+ // 頭頂のキャップ（最後のリングを縮めながら丸く閉じる）
+ {const CAP=[[0.86,0.0040],[0.62,0.0070],[0.34,0.0092]];let prev=rings[NRING];
+  for(const [f,dy] of CAP){
+   const rr=[];
+   for(let j=0;j<NAH;j++){const i0=rings[NRING][j];const x=P[i0*3]-cx,z=P[i0*3+2]-cz;const y=TOPY+dy;
+    rr.push(P.length/3);P.push(cx+x*f,y,cz+z*f)}
+   for(let j=0;j<NAH;j++){const j2=(j+1)%NAH;IDX.push(prev[j],prev[j2],rr[j2],prev[j],rr[j2],rr[j])}
+   prev=rr;
+  }
+  const pole=P.length/3;P.push(cx,TOPY+0.0108,cz);
+  for(let j=0;j<NAH;j++){const j2=(j+1)%NAH;IDX.push(prev[j],prev[j2],pole)}
  }
- for(let j=0;j<NA;j++){const j2=(j+1)%NA;
-  IDX.push(rings[0][j],rings[0][j2],fr0[j2], rings[0][j],fr0[j2],fr0[j]);
-  IDX.push(fr0[j],fr0[j2],fr1[j2], fr0[j],fr1[j2],fr1[j]);}
+ // 生え際から下へ垂れる毛（ボブの長さ）：横は顎まで、後ろは襟足まで
+ {const NSW=5,sk=[];
+  for(let m=1;m<=NSW;m++){
+   const row=[];
+   for(let j=0;j<NAH;j++){
+    const a=-Math.PI+2*Math.PI*j/NAH, front=Math.max(0,Math.cos(a));
+    const L=(0.050+0.016*(1-front))*(1-Math.pow(front,2.2));
+    if(L<0.004){row.push(-1);continue}
+    const ye=yEnd(a), y=ye-L*(m/NSW);
+    const rad=Math.max(scalp(a,ye),0.02)+0.0050+0.0040*(1-Math.cos(a))/2-0.0020*(m/NSW);
+    row.push(P.length/3);P.push(cx+rad*Math.sin(a),y,cz+rad*Math.cos(a));
+   }
+   sk.push(row);
+  }
+  for(let j=0;j<NAH;j++){
+   const j2=(j+1)%NAH;
+   for(let m=0;m<NSW;m++){
+    const p0=m===0?rings[0][j]:sk[m-1][j], p1=m===0?rings[0][j2]:sk[m-1][j2], q0=sk[m][j], q1=sk[m][j2];
+    if(p0<0||p1<0||q0<0||q1<0)continue;
+    IDX.push(p0,p1,q1,p0,q1,q0);
+   }
+  }
+ }
+ // 前髪：生え際から額へ自然に垂れる房
+ {const fr0=[],fr1=[];
+  for(let j=0;j<NAH;j++){
+   const a=-Math.PI+2*Math.PI*j/NAH, isf=Math.max(0,Math.cos(a));
+   if(isf<0.28){fr0.push(-1);fr1.push(-1);continue}
+   const ye=yEnd(a), y1=ye-0.004*isf, y2=ye-0.015*Math.pow(isf,1.4);
+   const r1=Math.max(scalp(a,y1),0.02)+0.0038, r2=Math.max(scalp(a,y2),0.02)+0.0032;
+   fr0.push(P.length/3);P.push(cx+r1*Math.sin(a),y1,cz+r1*Math.cos(a));
+   fr1.push(P.length/3);P.push(cx+r2*Math.sin(a),y2,cz+r2*Math.cos(a));
+  }
+  for(let j=0;j<NAH;j++){
+   const j2=(j+1)%NAH;
+   if(fr0[j]<0||fr0[j2]<0||fr1[j]<0||fr1[j2]<0)continue;
+   IDX.push(rings[0][j],rings[0][j2],fr0[j2],rings[0][j],fr0[j2],fr0[j]);
+   IDX.push(fr0[j],fr0[j2],fr1[j2],fr0[j],fr1[j2],fr1[j]);
+  }
+ }
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));
  geo.setIndex(IDX);

@@ -1281,9 +1281,9 @@ function applySexShape(){
    let cw=0;
    if(z>-0.020&&y>1.02&&y<1.37){                                               /* 胸部：乳房のふくらみを男性の胸郭・胸筋面へ置き換える */
     const zs=0.0575+0.19*(1.19-y)-7.0*Math.pow(Math.max(0,y-1.245),2);
-    const tgt=zs-0.25*ax*ax+0.0100*mgs(y,1.170,0.045)*mgs(ax,0.080,0.060);
-    const dy=(ax-0.088)/0.062,ey=(y-1.185)/0.070,ez=(Z-0.062)/0.055;
-    cw=Math.min(1,1.6*Math.exp(-(dy*dy+ey*ey+ez*ez)))*mss(-0.020,0.020,Z);
+    const tgt=zs-0.25*ax*ax+0.0100*mgs(y,1.170,0.050)*mgs(ax,0.080,0.065);
+    const dy=(ax-0.088)/0.070,ey=(y-1.165)/0.100,ez=(Z-0.062)/0.080;
+    cw=Math.min(1,2.2*Math.exp(-(dy*dy+ey*ey+ez*ez)))*mss(-0.020,0.020,Z)*mss(1.02,1.05,y)*(1-mss(1.26,1.31,y));
     Z+=(tgt-Z)*cw;
    }
    const nk=mss(1.415,1.475,y)*(1-mss(1.535,1.575,y));                          /* 首を太く */
@@ -1316,7 +1316,7 @@ function smoothChest(iters,lam){
  const mask=new Float32Array(V);
  for(let v=0,i=0;i<a.length;i+=3,v++){
   const x=a[i],y=a[i+1],z=a[i+2],ax=Math.abs(x);
-  mask[v]=mss(0.010,0.040,z)*(1-mss(0.125,0.160,ax))*mss(1.06,1.09,y)*(1-mss(1.27,1.31,y));
+  mask[v]=mss(0.010,0.040,z)*(1-mss(0.125,0.160,ax))*mss(1.04,1.07,y)*(1-mss(1.27,1.31,y));
  }
  const sum=new Float32Array(a.length);
  for(let it=0;it<iters;it++){

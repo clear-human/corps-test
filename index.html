@@ -1088,11 +1088,12 @@ if(S.logDirty){S.logDirty=false;document.getElementById("log").innerHTML=S.log.m
 ["sympathetic","parasympathetic","crh"].forEach(k=>document.getElementById("v_"+k).textContent=BrainInterface[k].toFixed(2));
 syncB()}
 let last=performance.now(),acc=0,vt=0,tt=0;
+const STILL=(function(){try{return (new URLSearchParams(location.search).get('still')||'')!==''}catch(e){return false}})();let SFR=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
 if(S.play){acc+=dt*S.speed*3;let k=Math.min(120,Math.floor(acc));acc=Math.min(acc-k,3);while(k--)step()}
 ecg(dt);gl3(dt);vt+=dt;tt+=dt;if(vt>.1){vt=0;draw();hud()}
 if(tt>1){tt=0;if(document.querySelector("details").open)document.getElementById("tel").textContent=JSON.stringify(getBodyTelemetry(),null,1)}
-requestAnimationFrame(frame)}
+if(!STILL||SFR++<3)requestAnimationFrame(frame)}
 // ================= corps v0.8: 状態連動・頭髪・UI =================
 const V8={height:158,belly:0,hairDays:0,hair:{head:1,pub:1,ax:0.8,brow:1,lash:1,vellus:0.7},rash:0,bleedAmt:0,woundOn:0,bleedUntil:-1};
 try{const q=JSON.parse(localStorage.getItem('corps.v8.state')||'null');if(q&&typeof q==='object'){if(typeof q.height==='number')V8.height=q.height;if(typeof q.belly==='number')V8.belly=q.belly;if(typeof q.hairDays==='number')V8.hairDays=q.hairDays;if(q.hair)V8.hair=Object.assign(V8.hair,q.hair);if(typeof q.rash==='number')V8.rash=q.rash}}catch(e){}

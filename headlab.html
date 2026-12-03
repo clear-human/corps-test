@@ -587,10 +587,13 @@ fetch('female-skin-refined.glb.gz?v=8').then(r=>r.arrayBuffer()).then(async buf=
   scene.add(piv);
   scene.updateMatrixWorld(true);
   say('built');
-  const box=new THREE.Box3().setFromObject(piv);
-  const cam=new THREE.PerspectiveCamera(30,W/H,5,2000);
-  if(VIEW==='full'){piv.position.y=0;cam.position.set(70,95,290);cam.lookAt(0,80,0);}
-  else{piv.position.y=-150;cam.position.set(0,20,95);cam.lookAt(0,20,0);}
+  const cam=new THREE.PerspectiveCamera(28,W/H,1,3000);
+  const tgt=new THREE.Vector3();
+  if(VIEW==='full'){tgt.set(0,79,0);cam.position.set(55,92,255);}
+  else if(VIEW==='side'){piv.position.y=-150;tgt.set(0,-2.6,0);cam.position.set(46,-2.6,-8);}
+  else if(VIEW==='back'){piv.position.y=-150;tgt.set(0,-2.6,0);cam.position.set(0,-2.6,-62);}
+  else{piv.position.y=-150;tgt.set(-1,-2.8,2);cam.position.set(-3,-2.8,52);}
+  cam.lookAt(tgt);
   const t0=performance.now();
   renderer.render(scene,cam);
   say('rendered '+(Math.round(performance.now()-t0))+'ms');

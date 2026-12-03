@@ -594,7 +594,7 @@ const SKIN_FRAG_BODY=`
  /* 実測の乳頭位置（右 0.0938 / 左 -0.1057, y=1.1878, z=0.0860） */
  /* 男性は胸郭面に合わせて乳頭を外下に移し、乳輪も小さく・淡く */
  float bcx=P.x<0.0?mix(-0.1057,-0.0885,uMale):mix(0.0938,0.0885,uMale);
- float bcy=mix(1.1878,1.1735,uMale); float bcz=mix(0.0858,0.0666,uMale);
+ float bcy=mix(1.1878,1.1740,uMale); float bcz=mix(0.0858,0.0692,uMale);
  float asz=mix(1.0,0.80,uMale);
  float areola=gs3(P,vec3(bcx,bcy,bcz),vec3(0.0195,0.0205,0.0170)*asz);
  float areoM=smoothstep(0.10,0.80,areola);
@@ -1053,7 +1053,7 @@ function applySkin(root,refined){
  if(!g.attributes.normal)g.computeVertexNormals();
  if(!refined)g.translate(0,.794760942,0);
  sculptSkin(g,!!refined);dbg('sculpted');
- skinGeom=g;SEXBASE=g.attributes.position.array.slice();applySexShape();
+ skinGeom=g;SEXBASE=g.attributes.position.array.slice();SEXCOL=g.attributes.color?g.attributes.color.array.slice():null;applySexShape();
  g.setAttribute('aArm',new THREE.BufferAttribute(armWeights(g),1));
  const mat=makeSkinMat();
  const nm=new THREE.Mesh(g,mat);nm.frustumCulled=false;nm.name='HuBMAP_skin';
@@ -1262,13 +1262,14 @@ function pupilTarget(){if(!MED.pupilAuto)return MED.pupil;const B=BrainInterface
 const rrNow=()=>Math.round((12+8*BrainInterface.activity+3*BrainInterface.sympathetic+Math.max(0,(95-M.spo2.v))*0.35)*10)/10;
 let maleGrp=null;
 // ---- 男性の体格：外皮頂点をCPUで変形（法線も再計算して陰影まで男性にする）
-let skinGeom=null,SEXBASE=null;
+let skinGeom=null,SEXBASE=null,SEXCOL=null;
 function mss(a,b,x){const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 function mgs(x,c,w){const t=(x-c)/w;return Math.exp(-t*t)}
 function applySexShape(){
  const g=skinGeom;if(!g||!SEXBASE)return;
  const pos=g.attributes.position,a=pos.array,b=SEXBASE;
- if(!maleNow()){a.set(b)}else{
+ const ca=g.attributes.color?g.attributes.color.array:null;
+ if(!maleNow()){a.set(b);if(ca&&SEXCOL)ca.set(SEXCOL)}else{
   for(let i=0;i<a.length;i+=3){
    const x=b[i],y=b[i+1],z=b[i+2],ax=Math.abs(x);
    let X=x,Y=y,Z=z;
@@ -1277,21 +1278,25 @@ function applySexShape(){
    X*=1-0.040*mss(0.985,1.020,y)*(1-mss(1.085,1.125,y));                       /* ウエスト */
    X*=1-0.060*mss(0.835,0.880,y)*(1-mss(0.940,0.990,y));                       /* 骨盤を細く */
    Z+=0.010*mgs(y,0.935,0.055)*(1-mss(0.100,0.165,ax))*mss(-0.020,-0.060,z);   /* 臀部を控えめに */
-   if(z>-0.020&&y>1.02&&y<1.37){                                               /* 胸部：乳房を男性の胸郭面まで */
+   let cw=0;
+   if(z>-0.020&&y>1.02&&y<1.37){                                               /* 胸部：乳房を男性の胸郭・胸筋面へ滑らかに置き換える */
     const zs=0.0575+0.19*(1.19-y)-7.0*Math.pow(Math.max(0,y-1.245),2);
-    const tgt=zs-0.30*ax*ax+0.0055*mgs(y,1.180,0.030)*mgs(ax,0.072,0.048);
-    const d=Z-tgt,eps=0.006;
-    Z-=(0.5*(d+Math.sqrt(d*d+eps*eps))-0.5*eps)*mss(-0.020,0.010,z)*mss(1.02,1.07,y)*(1-mss(1.31,1.37,y));
+    const tgt=zs-0.30*ax*ax+0.0110*mgs(y,1.170,0.038)*mgs(ax,0.075,0.052);
+    cw=mss(-0.020,0.020,Z)*mss(1.05,1.10,y)*(1-mss(1.26,1.31,y))*(1-mss(0.115,0.150,ax))*mss(tgt-0.060,tgt-0.012,Z);
+    Z+=(tgt-Z)*cw;
    }
    const nk=mss(1.415,1.475,y)*(1-mss(1.535,1.575,y));                          /* 首を太く */
    X*=1+0.14*nk;Z*=1+0.08*nk;
    X*=1+0.075*mgs(y,1.486,0.030)*(1-mss(0.048,0.082,ax));                       /* 顎の角 */
    Z+=0.0032*mgs(y,1.4925,0.010)*(1-mss(0.008,0.020,ax))+0.0030*mgs(y,1.470,0.020)*mss(-0.01,0.05,z)*(1-mss(0.030,0.060,ax));
    Z+=0.0040*mgs(x,0.0,0.020)*mgs(y,0.742,0.028)*mss(0.0,0.02,z);               /* 女性の陰裂を浅く埋める */
+   if(ca&&SEXCOL&&cw>0.001){                                                     /* 女性の乳輪・乳房の焼き込み陰影を消す */
+    ca[i]=SEXCOL[i]*(1-cw)+cw;ca[i+1]=SEXCOL[i+1]*(1-cw)+cw;ca[i+2]=SEXCOL[i+2]*(1-cw)+cw;
+   }
    a[i]=X;a[i+1]=Y;a[i+2]=Z;
   }
  }
- pos.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+ pos.needsUpdate=true;if(ca)g.attributes.color.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
 }
 function skinFrontZAt(y0,hx){
  const g=skinGeom;if(!g)return 0;

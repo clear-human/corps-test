@@ -1,0 +1,362 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>shader-test</title></head><body style="margin:0;background:#111;color:#eee;font:13px monospace"><p id="o">…</p>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+const out=document.getElementById('o');
+function say(m){out.textContent=m;try{localStorage.setItem('shaderdbg',m)}catch(e){}document.title='S['+m+']'}
+const SKIN_FRAG_COMMON=`
+uniform float uFlush,uPale,uVein,uPore,uSSS;
+uniform float uPallor,uCyan,uJaund,uSweat,uDry,uRash,uWound,uBleed,uLesion;
+uniform float uHairP,uHairA,uVellus,uBrow,uLash,uHairG;
+uniform vec3 uWoundPos;
+varying vec3 vP;
+float h31(vec3 p){p=fract(p*0.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(h31(i),h31(i+vec3(1.,0.,0.)),f.x),mix(h31(i+vec3(0.,1.,0.)),h31(i+vec3(1.,1.,0.)),f.x),f.y),
+            mix(mix(h31(i+vec3(0.,0.,1.)),h31(i+vec3(1.,0.,1.)),f.x),mix(h31(i+vec3(0.,1.,1.)),h31(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
+float fbm3(vec3 p){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*vn(p);p=p*2.03+vec3(7.13);a*=0.5;}return s;}
+float gs3(vec3 p,vec3 c,vec3 r){vec3 d=(p-c)/r;return exp(-dot(d,d));}
+vec3 sRGBt(vec3 c){return pow(c,vec3(2.2));}
+// short hair stroke pattern: streaks along 'dir' (a unit-ish direction in pattern space)
+float strands(vec3 p,vec3 dir,float dens,float width){
+ vec3 q=p*vec3(420.0)+dir*(vn(p*vec3(24.0))-0.5)*0.6;
+ float a=vn(q);
+ float b=vn(p*vec3(1050.0)+vec3(3.1));
+ return smoothstep(1.0-width,1.0,a*0.72+b*0.42)*dens;
+}
+`;
+const SKIN_FRAG_BODY=`
+ vec3 P=vP; float ax=abs(P.x); float sd=P.x<0.0?-1.0:1.0;
+ float yy=P.y, zz=P.z;
+ // --- 肌の色ムラ（低周波）と部位ごとの色調
+ float mo=fbm3(P*6.5);
+ diffuseColor.rgb*=0.93+0.14*mo;
+ diffuseColor.rgb*=vec3(0.94,0.76,0.60);
+
+ // --- 掌・足底（角質が厚く明るい）
+ float palm=clamp(gs3(P,vec3(sd*0.395,0.795,-0.010),vec3(0.055,0.055,0.035))+gs3(P,vec3(sd*0.100,0.020,0.030),vec3(0.050,0.022,0.055)),0.0,1.0);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.91,0.76,0.68)),palm*0.26);
+
+ // --- 乳輪・乳頭（色味と質感）
+ /* 実測の乳頭位置（右 0.0938 / 左 -0.1057, y=1.1878, z=0.0860） */
+ float bcx=P.x<0.0?-0.1057:0.0938;
+ float bcy=1.1878; float bcz=0.0858;
+ float areola=gs3(P,vec3(bcx,bcy,bcz),vec3(0.0195,0.0205,0.0170));
+ float areoM=smoothstep(0.10,0.80,areola);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.62,0.40,0.38)),areoM*0.72);
+ float amot=vn(P*vec3(1600.0,1600.0,1600.0));
+ diffuseColor.rgb*=1.0-0.16*areoM*smoothstep(0.55,1.0,amot);
+ float nip=gs3(P,vec3(bcx,bcy,bcz+0.0012),vec3(0.0070,0.0078,0.0072));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.32,0.31)),smoothstep(0.25,0.95,nip)*0.62);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.72,0.50,0.46)),smoothstep(0.55,1.0,nip)*0.22);
+ poreH+=0.00035*smoothstep(0.2,0.9,nip)*smoothstep(0.35,0.85,amot);
+
+ // --- 顔の基準（実測: 鼻・口の中心 x=-0.0075 / 両眼の中点 x=-0.0113、眼間 0.0556）
+ float fcx=-0.0075;
+ float fax=abs(P.x-fcx);
+ // --- 唇（実測の口唇位置 y=1.4925 に合わせ、上唇の弓・口唇線・縦じわ・ツヤ）
+ float mw=0.0310, my0=1.4925;
+ float mx=clamp(fax/mw,0.0,1.0);
+ float curve=0.0022*mx*mx;                       // 口角がわずかに上がる
+ float dyy=yy-(my0+curve);
+ float upT=0.0062*(1.0-0.30*mx*mx);
+ float loT=0.0080*(1.0-0.26*mx*mx);
+ float vnorm=dyy<0.0? (-dyy/upT) : (dyy/loT);
+ float lipM=(1.0-smoothstep(0.80,1.02,mx))*(1.0-smoothstep(0.70,1.0,vnorm))*smoothstep(0.020,0.034,zz);
+ float lipLine=lipM*exp(-pow(dyy/0.0009,2.0));
+ // 上唇の山（キューピッドボウ）と口角のくぼみ・人中
+ float bow=exp(-pow((fax-0.0075)/0.0055,2.0))*smoothstep(0.0,-0.0045,dyy)*lipM;
+ float cornerM=smoothstep(0.013,0.004,abs(fax-0.0300))*smoothstep(0.0055,0.0,abs(dyy))*smoothstep(0.03,0.06,zz);
+ float philtrum=exp(-pow((fax)/0.0032,2.0))*exp(-pow((yy-1.5075)/0.0052,2.0))*smoothstep(0.03,0.06,zz);
+ vec3 lipBase=mix(sRGBt(vec3(0.58,0.24,0.25)),sRGBt(vec3(0.74,0.36,0.36)),smoothstep(-0.001,-0.005,dyy));
+ float rha=vn(vec3(fax*2600.0,yy*260.0,2.0));
+ diffuseColor.rgb=mix(diffuseColor.rgb,lipBase,lipM*0.82);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.38,0.14,0.16)),lipLine*0.76);
+ diffuseColor.rgb*=1.0-0.13*lipM*smoothstep(0.62,0.95,rha);
+ diffuseColor.rgb*=1.0-0.24*cornerM;
+ diffuseColor.rgb*=1.0-0.10*philtrum;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.80,0.52,0.50)),bow*0.35);
+ float lipGloss=lipM*smoothstep(-0.10,-0.52,dyy/loT)*smoothstep(0.9,0.3,mx);
+ poreH+=0.00028*lipM*smoothstep(0.55,0.9,rha);
+
+ // --- 目（実測の眼窩・眼裂に合わせる）
+ float ecx=-0.0113;
+ float eax=abs(P.x-ecx);
+ float esd=P.x<ecx?-1.0:1.0;
+ float exx=(eax-0.0278)/0.0156;
+ float lens=1.0-min(1.0,abs(exx));
+ float halfH=0.0047*pow(max(lens,0.0),0.46)+0.0006;
+ float eyy=yy-1.5573-0.0011*esd*clamp(abs(exx),0.0,1.0);
+ float eyeM=smoothstep(halfH*1.12,halfH*0.60,abs(eyy))*step(0.0,lens)*step(0.0008,halfH);
+ eyeM*=smoothstep(0.012,0.026,zz);
+ float irr=length(vec2((eax-0.0278)/0.0058,(yy-1.5573)/0.0058));
+ float irisM=smoothstep(1.00,0.86,irr);
+ float pupM=smoothstep(0.42,0.30,irr);
+ vec3 scl=sRGBt(vec3(0.70,0.62,0.58))*(1.0-0.22*smoothstep(0.05,0.95,abs(exx)));
+ scl*=0.86+0.14*cos(clamp(eyy/max(halfH,0.0006),-1.6,1.6));
+ scl*=1.0-0.55*smoothstep(0.0010,-0.0020,eyy);
+ scl=mix(scl,sRGBt(vec3(0.60,0.44,0.42)),0.45*smoothstep(0.62,1.0,abs(exx)));
+ // 虹彩の筋・瞳孔・輪部
+ vec3 irs=sRGBt(vec3(0.34,0.20,0.11))*(0.60+0.62*fbm3(vec3(eax*1500.0,yy*1500.0,5.0)));
+ irs=mix(irs,sRGBt(vec3(0.10,0.06,0.04)),smoothstep(0.80,1.0,irr));
+ irs=mix(irs,sRGBt(vec3(0.45,0.27,0.15)),0.30*smoothstep(0.45,0.30,irr));
+ diffuseColor.rgb=mix(diffuseColor.rgb,scl,eyeM*0.94);
+ diffuseColor.rgb=mix(diffuseColor.rgb,irs,eyeM*irisM*0.96);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.012)),eyeM*pupM*0.97);
+ // 強膜の毛細血管・ハイライト
+ float sclv=smoothstep(0.68,1.0,abs(sin((exx*6.0+fbm3(vec3(eax*900.0,yy*900.0,2.0))*2.0)*3.14159)))*smoothstep(0.55,1.0,abs(exx));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.72,0.42,0.40)),eyeM*(1.0-irisM)*sclv*0.30);
+ vec2 hl=vec2((exx+0.34)/0.30,(eyy+0.30*0.0054)/0.30);
+ float glint=exp(-dot(hl,hl)*3.2)*eyeM*step(0.0,irisM);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.98,0.97,0.94)),glint*0.62);
+ // 上瞼の影とまつ毛ライン・下瞼の縁
+ float ulid=smoothstep(0.45,1.00,eyy/max(halfH,0.0006))*eyeM;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.30,0.21,0.19)),ulid*0.30);
+ float lashLine=exp(-pow((eyy-halfH*0.92)/0.00070,2.0))*(1.0-smoothstep(0.55,1.02,abs(exx)))*smoothstep(0.30,0.9,lens);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.09,0.06,0.05)),clamp(lashLine,0.0,1.0)*0.88*uLash);
+ float lashTip=(1.0-smoothstep(0.0004,0.0021,abs(eyy-halfH*1.05)))*smoothstep(0.35,0.95,abs(exx))*step(0.2,lens);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.10,0.07,0.06)),clamp(lashTip*vn(vec3(eax*2600.0,yy*2600.0,9.0)),0.0,1.0)*0.75*uLash);
+ float crease=exp(-pow((yy-1.5645-0.0014*esd*clamp(abs(exx),-1.0,1.0))/0.0016,2.0))*(1.0-smoothstep(0.55,1.0,abs(exx)))*smoothstep(0.012,0.026,zz);
+ diffuseColor.rgb*=1.0-0.13*crease;
+ poreH-=0.00018*crease;
+ float lowers=smoothstep(halfH*0.75,halfH*1.15,eyy)*eyeM;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.86,0.66,0.62)),lowers*0.30);
+
+ // --- 眉（実測の眉弓 y=1.5698 に沿うアーチ）
+ float bxx=(eax-0.0278)/0.0132;
+ float byc=1.5698+0.0024*exp(-pow((eax-0.0278-0.004)/0.0105,2.0))-0.0022*clamp((eax-0.0278)/0.0132,-1.0,1.0);
+ float bth=0.0026*(1.0-0.60*min(1.0,abs(bxx)))*(1.0-0.30*smoothstep(0.1,1.0,bxx));
+ float browM=(1.0-smoothstep(0.74,1.02,abs(bxx)))*(1.0-smoothstep(0.50,1.02,abs(yy-byc)/max(bth,0.0004)));
+ browM*=smoothstep(0.006,0.014,zz);
+ float browS=strands(vec3(eax*1.6,yy,zz),vec3(1.0,0.0,0.0),1.0,0.55);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.26,0.17,0.13)),clamp(browM*(0.40+0.80*browS),0.0,1.0)*0.78*clamp(0.35+uBrow,0.0,1.3));
+
+ // --- 小鼻の陰影（実測の鼻孔位置）
+ float nost=gs3(P,vec3(ecx-0.0125,1.5160,0.030),vec3(0.0040,0.0026,0.012))
+           +gs3(P,vec3(ecx+0.0125,1.5160,0.030),vec3(0.0040,0.0026,0.012));
+ diffuseColor.rgb*=1.0-0.26*clamp(nost,0.0,1.0);
+
+ // --- 外陰部（恥丘・大陰唇・陰裂・陰核包皮・膣口）
+ float vv=(0.78876-yy)*0.76-(zz-0.012)*0.65;
+ float vgate=smoothstep(0.006,0.026,vv)*(1.0-smoothstep(0.074,0.096,vv));
+ float labia=exp(-pow((ax-0.0122)/0.0102,2.0))*vgate;
+ float cleft=exp(-pow(ax/0.0042,2.0))*vgate;
+ float intro=exp(-pow(ax/0.0052,2.0))*exp(-pow((vv-0.049)/0.0090,2.0));
+ float hood=exp(-pow(ax/0.0060,2.0))*exp(-pow((vv-0.0295)/0.0075,2.0));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.64,0.42,0.36)),labia*0.62);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.44,0.29,0.25)),cleft*0.42);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.52,0.22,0.24)),intro*0.80);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.50,0.26,0.26)),hood*0.55);
+ // 陰毛（恥丘に沿った逆三角形・前面のみ・長さで伸びる）
+ float edgeN=vn(vec3(ax*190.0,vv*190.0,3.0))-0.5;
+ float grow=clamp(uHairG,0.0,1.0);
+ float vTop=-0.030-0.016*grow;                       /* 伸びると上へ広がる */
+ float vg=smoothstep(vTop,vTop+0.020,vv+0.010*edgeN)*(1.0-smoothstep(0.060,0.082,vv+0.010*edgeN));
+ float hv=clamp(vv/0.070,0.0,1.0);
+ float halfW=0.0405-0.0235*hv*hv+0.004*grow;         /* 上広・下細のVライン */
+ float pubTri=(1.0-smoothstep(halfW*0.70,halfW+0.008,ax+0.007*edgeN));
+ float frontOnly=smoothstep(0.001,0.012,zz);         /* 背面・会陰の後ろへ回り込ませない */
+ float dens=0.55+0.45*smoothstep(0.052,0.004,ax);    /* 中央ほど濃い */
+ float curl=vn(vec3(ax*1500.0,vv*1500.0,4.0))*0.55+vn(vec3(ax*640.0,vv*640.0,9.0))*0.45;
+ float pubM=clamp(pubTri*vg*frontOnly*dens*(0.86+0.20*curl)*(0.80+0.35*grow)*uHairP,0.0,1.0);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.115,0.075,0.058)),pubM*0.95);
+ poreH+=pubM*0.00035;
+ // 股間の陰影
+ float cr=gs3(P,vec3(0.0,0.705,-0.010),vec3(0.030,0.060,0.030));
+ diffuseColor.rgb*=1.0-0.42*cr;
+ diffuseColor.rgb*=1.0-0.20*gs3(P,vec3(0.0,0.762,0.010),vec3(0.026,0.020,0.020));
+
+ // --- 腋毛
+ float ax0=gs3(P,vec3(sd*0.132,1.240,0.004),vec3(0.018+0.004*uHairG,0.032+0.006*uHairG,0.022));
+ float axStr=vn(vec3(ax*520.0,yy*260.0,5.0))*0.6+vn(vec3(ax*190.0,yy*95.0,2.0))*0.4;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.17,0.11,0.085)),clamp(ax0*(0.45+0.85*axStr)*(0.78+0.35*uHairG)*uHairA,0.0,1.0)*0.88);
+
+ // --- 紅潮（毛細血管床の多い部位）
+ float fl1=gs3(P,vec3(0.048,1.543,0.030),vec3(0.026,0.020,0.020))
+        +gs3(P,vec3(-0.0075,1.522,0.060),vec3(0.014,0.012,0.016))
+        +0.85*gs3(P,vec3(sd*0.078,1.545,-0.010),vec3(0.018,0.022,0.026))
+        +0.70*gs3(P,vec3(0.0,1.268,0.058),vec3(0.080,0.045,0.045))
+        +0.45*gs3(P,vec3(0.0,1.150,0.075),vec3(0.055,0.050,0.040))
+        +0.80*gs3(P,vec3(sd*0.420,0.760,0.0),vec3(0.055,0.055,0.032))
+        +0.50*gs3(P,vec3(sd*0.075,0.445,-0.030),vec3(0.035,0.035,0.035))
+        +0.45*gs3(P,vec3(sd*0.245,1.030,-0.030),vec3(0.035,0.055,0.035))
+        +0.45*gs3(P,vec3(sd*0.070,0.055,0.030),vec3(0.040,0.030,0.045));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.90,0.50,0.45)),clamp(fl1,0.0,1.0)*0.34*uFlush);
+
+ // --- 浅層静脈（色＋わずかな凹凸）
+ float vmask=0.95*gs3(P,vec3(sd*0.330,0.950,0.000),vec3(0.048,0.095,0.042))
+            +0.85*gs3(P,vec3(sd*0.262,1.130,0.015),vec3(0.045,0.070,0.040))
+            +0.90*gs3(P,vec3(sd*0.400,0.800,+0.005),vec3(0.050,0.055,0.030))
+            +0.55*gs3(P,vec3(sd*0.130,1.240,0.020),vec3(0.050,0.060,0.050))
+            +0.55*gs3(P,vec3(sd*0.070,0.090,0.000),vec3(0.030,0.050,0.030));
+ vmask=clamp(vmask,0.0,1.0);
+ float vwarp=fbm3(P*vec3(24.0,6.0,24.0))*0.014;
+ float vax=ax*0.70+yy*0.71;
+ float vs1=abs(sin((vax+vwarp-0.62)*3.14159/0.017));
+ float vs2=abs(sin((yy*3.14159/0.034+vwarp*26.0)));
+ float vein=smoothstep(0.34,0.06,vs1)*(0.60+0.40*smoothstep(0.45,0.0,vs2));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.46,0.55,0.63)),vein*vmask*0.55*uVein);
+ poreH+=vein*vmask*0.00042*uVein;
+
+ // --- 毛穴・キメ
+ float lod=clamp(1.0-length(fwidth(P))*1200.0,0.0,1.0);
+ float pFine=vn(P*vec3(430.0)+vec3(3.7));
+ float pMid=vn(P*vec3(150.0)+vec3(1.3));
+ float pCelle=1.0-abs(vn(P*vec3(300.0)+vec3(9.1))*2.0-1.0);
+ poreH+=((pFine-0.5)*0.00020*lod+(pCelle-0.55)*0.00026*lod+(pMid-0.5)*0.00022)*(0.35+0.65*uPore);
+ diffuseColor.rgb*=1.0-0.20*lod*smoothstep(0.50,1.0,pFine);
+ diffuseColor.rgb*=1.0-0.07*lod*smoothstep(0.70,1.0,pCelle);
+ diffuseColor.rgb*=0.98+0.04*pMid;
+ // 産毛（腕・脚・頬のきわの光沢）
+ float vel=(smoothstep(0.25,0.6,ax)*(1.0-smoothstep(1.30,1.42,yy))*step(0.80,yy)+smoothstep(0.030,0.055,ax)*step(1.46,yy)*step(yy,1.53));
+ float velS=vn(vec3(ax*2600.0,yy*900.0,6.0));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.86,0.72,0.62)),clamp(vel*velS,0.0,1.0)*(0.09+0.04*uHairG)*uVellus);
+
+ // --- うっすら赤いSSS
+ float rim=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5);
+ diffuseColor.rgb+=sRGBt(vec3(0.80,0.34,0.28))*rim*0.10*uSSS;
+
+ // ================= v0.8: 全身状態の連動 =================
+ // 黄疸（肌と強膜）
+ float jaundM=uJaund*(0.85+0.15*vn(P*vec3(9.0,9.0,9.0)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,0.98,0.62)+vec3(0.030,0.020,0.0),clamp(jaundM*0.62,0.0,0.8));
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.78,0.70,0.34)),eyeM*(1.0-irisM)*clamp(jaundM,0.0,1.0)*0.75);
+ // 蒼白（貧血・出血・循環不全）
+ float paleZones=palm*0.7+lipM*0.9+eyeM*(1.0-irisM)*0.5+smoothstep(0.03,0.06,ax)*step(yy,1.50)*step(1.44,yy)*0.5;
+ float pal=clamp(uPallor,0.0,1.0);
+ float palL=clamp(pal*(0.55+1.5*paleZones),0.0,0.95);
+ vec3 palCol=vec3(dot(diffuseColor.rgb,vec3(0.33)))*vec3(1.06,0.99,0.97)+vec3(0.018,0.010,0.012);
+ diffuseColor.rgb=mix(diffuseColor.rgb,palCol,palL*0.78);
+ // チアノーゼ（唇・指先・耳・鼻先・爪床）
+ float cyZones=clamp(lipM*1.1+palm*1.0+gs3(P,vec3(sd*0.078,1.545,-0.010),vec3(0.020,0.024,0.028))*1.1
+   +gs3(P,vec3(-0.0075,1.514,0.056),vec3(0.013,0.008,0.013))*0.9,0.0,1.2);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.42,0.50,0.66)),clamp(uCyan*cyZones,0.0,0.82));
+ // 発疹・できもの（局所の赤み＋わずかな隆起）
+ vec3 fq=P*vec3(150.0,150.0,150.0);
+ vec3 cellF=floor(fq);
+ float rnd=h31(cellF+vec3(11.0));
+ float dcell=length(fract(fq)-0.5);
+ float thr=1.010-min(1.0,uRash)*0.120;
+ float spot=step(thr,rnd)*smoothstep(0.36,0.16,dcell);
+ float spotBody=smoothstep(0.30,0.05,dcell)*rnd;
+ vec3 spotCol=mix(sRGBt(vec3(0.82,0.32,0.30)),sRGBt(vec3(0.62,0.20,0.22)),rnd);
+ diffuseColor.rgb=mix(diffuseColor.rgb,spotCol,clamp(spot*0.85+uRash*0.08*spotBody,0.0,0.9));
+ poreH+=spot*0.0008;
+ // 外傷・出血（裂傷：暗赤＋浸出、下への血の筋、周囲の赤み）
+ float wd=length((P-uWoundPos)*vec3(1.0,1.15,1.0));
+ float wn=fbm3(P*vec3(120.0,120.0,120.0));
+ float woundEdge=smoothstep(0.0135+0.005*wn,0.0075+0.004*wn,wd);
+ float woundCore=smoothstep(0.0090+0.003*wn,0.0030,wd);
+ float hurt=clamp(uWound,0.0,1.0);
+ float halo=smoothstep(0.026,0.010,wd)*hurt;
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.66,0.24,0.22)),halo*0.35);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.36,0.06,0.07)),woundEdge*hurt*0.92);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.20,0.02,0.03)),woundCore*hurt*0.95);
+ poreH-=woundCore*hurt*0.0008;
+ if(uBleed>0.01){
+  float below=clamp((uWoundPos.y-P.y)/0.10,0.0,1.0);
+  float trickle=(1.0-below)*0.0+below;
+  float tx=abs(P.x-uWoundPos.x+fbm3(P*vec3(30.0,9.0,30.0))*0.004);
+  float tmask=smoothstep(0.0038,0.0012,tx)*step(P.y,uWoundPos.y)*smoothstep(0.0,0.02,uWoundPos.y-P.y);
+  float drop=vn(vec3(P.x*900.0,P.y*260.0,4.0));
+  diffuseColor.rgb=mix(diffuseColor.rgb,sRGBt(vec3(0.34,0.02,0.03)),clamp(tmask*(0.55+0.55*drop)*uBleed,0.0,0.95));
+ }
+`;
+const SKIN_U={uFat:{value:0},uMus:{value:0},uTX:{value:1},uTZ:{value:1},uBelly:{value:0},uHairG:{value:0},uArm:{value:ARM_BASE*Math.PI/180},uFlush:{value:.35},uPale:{value:0},uVein:{value:.5},uPore:{value:1},uSSS:{value:1},uPallor:{value:0},uCyan:{value:0},uJaund:{value:0},uSweat:{value:0},uDry:{value:0},uRash:{value:0},uWound:{value:0},uBleed:{value:0},uLesion:{value:0},uHairP:{value:.85},uHairA:{value:.8},uVellus:{value:.7},uBrow:{value:1},uLash:{value:1},uWoundPos:{value:new THREE.Vector3(-0.315,0.965,0.005)}};
+const ARM_BASE=-17.0;
+function makeSkinMat(){
+ const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(0xdfb096).convertSRGBToLinear(),roughness:.56,metalness:0,
+  clearcoat:.16,clearcoatRoughness:.55,sheen:.35,sheenColor:new THREE.Color(0xffd8c8).convertSRGBToLinear(),sheenRoughness:.85,
+  envMapIntensity:.55,vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1});
+ m.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,SKIN_U);
+  sh.vertexShader='uniform float uFat,uMus,uTX,uTZ,uArm,uBelly;\nattribute float aArm;\nvarying vec3 vP;\nfloat awg(float x,float c,float w){float t=(x-c)/w;return exp(-t*t);}\n'+sh.vertexShader;
+  sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+{ float yy=position.y,ax=abs(position.x),fr=smoothstep(-0.010,0.050,position.z);
+  float mdel=awg(yy,1.335,0.050)*smoothstep(0.120,0.170,ax);
+  float marm=awg(yy,1.200,0.090)*smoothstep(0.155,0.200,ax);
+  float mq=awg(yy,0.680,0.130)*fr*smoothstep(0.040,0.090,ax);
+  float mb=(mdel*0.30+marm*0.25+mq*0.30)*uMus;
+  objectNormal=normalize(objectNormal+vec3(sign(position.x)*mb*0.80,0.0,fr*mb*0.65));
+  /* v0.7: 腕の内転に合わせて法線も回す */
+  float aA=uArm*aArm;
+  if(abs(aA)>0.0002){ float sg=position.x<0.0?-1.0:1.0, ca=cos(aA), sa=sin(aA);
+   vec2 n0=vec2(abs(objectNormal.x),objectNormal.y);
+   vec2 n1=vec2(n0.x*ca-n0.y*sa, n0.x*sa+n0.y*ca);
+   objectNormal=normalize(vec3(n1.x*sg,n1.y,objectNormal.z)); } }`);
+  sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+{ vec3 P=position;float yy=P.y,ax=abs(P.x),side=P.x<0.0?-1.0:1.0;
+  float fr=smoothstep(-0.010,0.050,P.z),bk=smoothstep(0.010,-0.050,P.z);
+  float torso=smoothstep(0.80,0.90,yy)*(1.0-smoothstep(1.30,1.44,yy));
+  float ff=uFat,mm=uMus,dx=0.0,dy=0.0,dz=0.0;
+  float core=1.0-smoothstep(0.150,0.215,ax);
+  float ab=awg(yy,1.015,0.085)*fr*(1.0-smoothstep(0.105,0.150,ax));
+  dz+=(0.050*ff-0.014+0.045*uBelly)*ab; dx+=side*0.014*ff*ab;   /* 下腹部（既定は軽く凹ませる） */
+  float ab2=awg(yy,0.930,0.075)*fr*(1.0-smoothstep(0.100,0.145,ax));
+  dz+=(0.034*ff-0.010+0.028*uBelly)*ab2;
+  float fl=awg(yy,1.030,0.095)*torso*smoothstep(0.02,0.08,ax)*(1.0-smoothstep(0.115,0.160,ax));
+  dx+=side*0.040*ff*fl;                                         /* 側腹・腰 */
+  float hip=awg(yy,0.905,0.080)*smoothstep(0.03,0.09,ax)*(1.0-smoothstep(0.150,0.205,ax));
+  dx+=side*0.034*ff*hip;                                        /* 骨盤の張り */
+  float gl=awg(yy,0.925,0.085)*bk*(1.0-smoothstep(0.095,0.145,ax));
+  dz-=0.062*ff*gl;dy-=0.016*ff*gl;                              /* 臀部（後・下垂） */
+  float th=awg(yy,0.700,0.150)*smoothstep(0.045,0.110,ax);
+  dx+=side*0.036*ff*th;dz+=0.020*ff*th*fr;dz-=0.016*ff*th*bk;   /* 大腿 */
+  float cf=awg(yy,0.400,0.090)*smoothstep(0.030,0.075,ax);
+  dx+=side*0.014*ff*cf;dz+=0.009*ff*cf*fr;dz-=0.007*ff*cf*bk;   /* 下腿 */
+  float br=awg(yy,1.205,0.055)*fr*smoothstep(0.015,0.050,ax)*(1.0-smoothstep(0.120,0.165,ax));
+  dz+=0.045*ff*br;                                              /* 胸部 */
+  float mdel=awg(yy,1.335,0.050)*smoothstep(0.120,0.170,ax);
+  float marm=awg(yy,1.200,0.090)*smoothstep(0.155,0.200,ax);
+  float mq=awg(yy,0.680,0.130)*fr*smoothstep(0.040,0.090,ax);
+  float mc=awg(yy,0.340,0.080)*bk*smoothstep(0.040,0.090,ax);
+  float mcore=awg(yy,1.030,0.100)*torso*(1.0-smoothstep(0.090,0.130,ax));
+  float mb=(mdel*0.30+marm*0.22+mq*0.30+mc*0.20)*mm;
+  vec3 t2=vec3(P.x+dx,P.y+dy,P.z+dz)+normalize(objectNormal)*(mb*0.022);
+  t2.x-=side*0.014*mm*mcore;
+  t2.z-=0.010*mm*mcore*fr;                                      /* 腹直筋・腹斜筋は引き締め */
+  float tz=smoothstep(0.300,0.400,yy)*(1.0-smoothstep(1.36,1.46,yy));
+  t2.x=mix(t2.x,t2.x*uTX,tz*core);
+  t2.z=mix(t2.z,(t2.z+0.020)*uTZ-0.020,tz*(1.0-smoothstep(0.190,0.240,ax))); /* 胴体・下半身の厚み・幅 */
+  transformed=t2;
+  /* v0.7: 肩関節を中心に腕を体側へ内転（ウエイトで滑らかにブレンド） */
+  float aA=uArm*aArm;
+  if(abs(aA)>0.0002){ float sg=t2.x<0.0?-1.0:1.0, ca=cos(aA), sa=sin(aA);
+   vec2 rel=vec2(abs(t2.x)-0.140, t2.y-1.350);
+   vec2 r1=vec2(rel.x*ca-rel.y*sa, rel.x*sa+rel.y*ca);
+   transformed=vec3((0.140+r1.x)*sg, 1.350+r1.y, t2.z); }
+  vP=P; }`);
+  sh.fragmentShader=SKIN_FRAG_COMMON+sh.fragmentShader;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n float poreH=0.0;'+SKIN_FRAG_BODY);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ float rEye=max(eyeM*0.8,lipM*0.55*lipGloss); roughnessFactor=mix(roughnessFactor,0.22,rEye*0.92);
+ { float dryK=clamp(uDry,0.0,1.0);
+   float flake=vn(vP*vec3(430.0,430.0,430.0));
+   roughnessFactor=mix(roughnessFactor,0.95,dryK*(0.40+0.60*smoothstep(0.32,0.80,flake))*0.95);
+   float wet=clamp(uSweat,0.0,1.2);
+   roughnessFactor=mix(roughnessFactor,0.15,wet*0.60*smoothstep(0.20,0.85,vn(vP*vec3(48.0,48.0,48.0))));
+   roughnessFactor=mix(roughnessFactor,0.11,clamp(uWound,0.0,1.0)*0.55);
+   roughnessFactor=mix(roughnessFactor,0.9,clamp(uDry-0.5,0.0,0.5)*0.6); }
+ roughnessFactor=clamp(roughnessFactor*(0.94+0.10*vn(vP*vec3(260.0))),0.045,1.0);`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ { vec3 dp1=dFdx(vViewPosition), dp2=dFdy(vViewPosition);
+   float dhx=dFdx(poreH), dhy=dFdy(poreH);
+   vec3 r1=cross(dp2,normal), r2=cross(normal,dp1); float det=dot(dp1,r1);
+   if(abs(det)>1e-12){ vec3 sg=sign(det)*(dhx*r1+dhy*r2)/abs(det);
+     normal=normalize(normal-sg*1.0); } }`);
+ };
+ return m;
+}
+say('boot');
+try{
+ const canvas=document.createElement('canvas');canvas.width=400;canvas.height=300;document.body.appendChild(canvas);
+ const r=new THREE.WebGLRenderer({canvas:canvas});
+ const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(45,1.33,0.1,10);cam.position.set(0,0,1);
+ const t0=performance.now();
+ const m=makeSkinMat();
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.4),m);
+ sc.add(mesh);sc.add(new THREE.DirectionalLight(0xffffff,1));
+ say('material built '+(performance.now()-t0|0)+'ms');
+ r.render(sc,cam);
+ say('rendered '+(performance.now()-t0|0)+'ms');
+}catch(e){say('ERR '+e.message)}
+</script></body></html>
